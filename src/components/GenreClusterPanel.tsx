@@ -1,24 +1,30 @@
 import React from 'react';
-import { Compass, Play, Square, Sparkles } from 'lucide-react';
+import { Compass, Play, Square, Sparkles, Navigation } from 'lucide-react';
 import type { GenreId, RhythmPattern } from '../types/rhythm';
-import { GENRE_BY_ID, GENRE_DEFINITIONS } from '../math/genreClusters';
+import { GENRE_BY_ID, GENRE_DEFINITIONS, getAdjacentGenres } from '../math/genreClusters';
 
 interface GenreClusterPanelProps {
   patterns: RhythmPattern[];
+  maxN: number;
   selectedGenre: GenreId | null;
   autoPlayGenre: boolean;
   onSelectGenre: (genreId: GenreId | null) => void;
+  onAutoUpgradeN: (neededN: number) => void;
   onToggleAutoPlay: () => void;
+  onStartAdjacentAutoChain: (genreId: GenreId) => void;
   onAssignGenreToZone: (zoneIndex: number, genreId: GenreId) => void;
   onApplyRecommendedBpm: (bpm: number) => void;
 }
 
 export const GenreClusterPanel: React.FC<GenreClusterPanelProps> = ({
   patterns,
+  maxN,
   selectedGenre,
   autoPlayGenre,
   onSelectGenre,
+  onAutoUpgradeN,
   onToggleAutoPlay,
+  onStartAdjacentAutoChain,
   onAssignGenreToZone,
   onApplyRecommendedBpm,
 }) => {
@@ -34,6 +40,7 @@ export const GenreClusterPanel: React.FC<GenreClusterPanelProps> = ({
   }, [patterns]);
 
   const activeDef = selectedGenre ? GENRE_BY_ID[selectedGenre] : null;
+  const neighbors = selectedGenre ? getAdjacentGenres(selectedGenre, 3) : [];
 
   return (
     <div className="genre-panel">
@@ -43,7 +50,7 @@ export const GenreClusterPanel: React.FC<GenreClusterPanelProps> = ({
           <h3>12ジャンル集合クラスタ</h3>
           {selectedGenre && (
             <button className="btn-xs" onClick={() => onSelectGenre(null)}>
-              全表示に戻す
+              全表示
             </button>
           )}
         </div>
@@ -51,11 +58,18 @@ export const GenreClusterPanel: React.FC<GenreClusterPanelProps> = ({
         {activeDef && (
           <div className="genre-action-bar">
             <button
+              className="btn-auto-tour-sm"
+              onClick={() => onStartAdjacentAutoChain(activeDef.id)}
+              title="この集合と隣接する集合を大テーブルに自動組立てして遊泳再生"
+            >
+              <Navigation size={11} /> 隣接オート再生
+            </button>
+            <button
               className={`btn-autoplay ${autoPlayGenre ? 'is-running' : ''}`}
               onClick={onToggleAutoPlay}
               title="選択中ジャンル集合のパターンを自動巡回試聴"
             >
-              {autoPlayGenre ? <Square size={12} /> : <Play size={12} />}
+              {autoPlayGenre ? <Square size={11} /> : <Play size={11} />}
               集合内 Auto-Play
             </button>
             <button
@@ -69,13 +83,13 @@ export const GenreClusterPanel: React.FC<GenreClusterPanelProps> = ({
               className="btn-xs"
               onClick={() => onAssignGenreToZone(0, activeDef.id)}
             >
-              → Zone A
+              →A
             </button>
             <button
               className="btn-xs"
               onClick={() => onAssignGenreToZone(1, activeDef.id)}
             >
-              → Zone B
+              →B
             </button>
           </div>
         )}
@@ -85,21 +99,35 @@ export const GenreClusterPanel: React.FC<GenreClusterPanelProps> = ({
         {GENRE_DEFINITIONS.map((g) => {
           const count = counts.get(g.id) ?? 0;
           const isSelected = selectedGenre === g.id;
+          const needsHigherN =
+            count === 0 &&
+            maxN < 5 &&
+            (g.id === 'indian' || g.id === 'rite-of-spring');
+
           return (
             <button
               key={g.id}
               className={`genre-chip ${isSelected ? 'is-selected' : ''} ${count === 0 ? 'is-empty' : ''}`}
-              style={
-                {
-                  '--genre-color': g.color,
-                } as React.CSSProperties
+              style={{ '--genre-color': g.color } as React.CSSProperties}
+              onClick={() => {
+                if (needsHigherN) {
+                  onAutoUpgradeN(g.id === 'indian' ? 7 : 5);
+                  onSelectGenre(g.id);
+                } else {
+                  onSelectGenre(isSelected ? null : g.id);
+                }
+              }}
+              title={
+                needsHigherN
+                  ? `${g.nameJa}: クリックすると Max N を自動拡張して表示します`
+                  : `${g.nameJa}: ${g.description} (推奨 ${g.recommendedBpm} BPM)`
               }
-              onClick={() => onSelectGenre(isSelected ? null : g.id)}
-              title={`${g.nameJa}: ${g.description} (推奨 ${g.recommendedBpm} BPM)`}
             >
               <span className="genre-dot" style={{ backgroundColor: g.color }} />
               <span className="genre-name">{g.nameJa}</span>
-              <span className="genre-count mono">{count}</span>
+              <span className="genre-count mono">
+                {needsHigherN ? 'N≥5' : count}
+              </span>
             </button>
           );
         })}
@@ -110,6 +138,11 @@ export const GenreClusterPanel: React.FC<GenreClusterPanelProps> = ({
           <span className="genre-dot" style={{ backgroundColor: activeDef.color }} />
           <strong>{activeDef.nameJa}</strong>
           <span className="muted">— {activeDef.description}</span>
+          {neighbors.length > 0 && (
+            <span className="mono adjacent-inline-list">
+              隣接: {neighbors.map((n) => n.shortLabel).join(' / ')}
+            </span>
+          )}
         </div>
       )}
     </div>

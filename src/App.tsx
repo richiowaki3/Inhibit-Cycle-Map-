@@ -15,6 +15,7 @@ import type {
   EvaluatedStep,
   GenreId,
   LiveInhibitConfig,
+  MacroAutoMode,
   MidiConfig,
   MidiLogEntry,
   ParentZone,
@@ -30,7 +31,12 @@ import {
   evaluateSinglePatternCycle,
   generateAllPatterns,
 } from './math/rhythmGenerator';
-import { GENRE_BY_ID } from './math/genreClusters';
+import {
+  buildAdjacentChain,
+  GENRE_BY_ID,
+  pickNextAdjacentGenre,
+  type ParentTurntablePreset,
+} from './math/genreClusters';
 import { analyzeMacroCycle, resolveZonePattern } from './math/parentCycle';
 import { PercussionSynthEngine } from './audio/synthEngine';
 import { RhythmScheduler } from './audio/scheduler';
@@ -51,16 +57,16 @@ import { LiveTimeline } from './components/LiveTimeline';
 
 const ZONE_COLORS = ['#22d3ee', '#f59e0b', '#a78bfa', '#34d399'];
 const ZONE_IDS = ['A', 'B', 'C', 'D'];
+const DEFAULT_ZONE_LENGTHS = [8, 7, 6, 8];
 
 export const App: React.FC = () => {
-  // --- Enumeration Controls ---
-  const [maxN, setMaxN] = useState<number>(4);
+  // --- Enumeration Controls (default N=7 covers all Indian Talas including 7-beat Rupak & 14-beat Deepchandi) ---
+  const [maxN, setMaxN] = useState<number>(7);
   const [includeRest, setIncludeRest] = useState<boolean>(true);
   const [dedupePermutations, setDedupePermutations] = useState<boolean>(false);
   const [phaseMode, setPhaseMode] = useState<PhaseMode>('backbeat');
   const [showGenreClusters, setShowGenreClusters] = useState<boolean>(true);
 
-  // Exhaustive GCD=1 pattern enumeration
   const allPatterns = useMemo(
     () =>
       generateAllPatterns({
@@ -78,7 +84,7 @@ export const App: React.FC = () => {
       { period: 4, phase: 0 },
       { period: 3, phase: 1 },
       { period: 2, phase: 0 },
-      { enabled: true, period: 5, phase: 2 }
+      { enabled: true, period: 7, phase: 2 }
     )
   );
   const [inhibitAStrength, setInhibitAStrength] = useState<number>(100);
@@ -98,19 +104,21 @@ export const App: React.FC = () => {
   const [selectedGenre, setSelectedGenre] = useState<GenreId | null>(null);
   const [autoPlayGenre, setAutoPlayGenre] = useState<boolean>(false);
 
-  // --- Parent Meta-Turntable ---
+  // --- Parent Meta-Turntable & Auto-Evolve ---
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('single');
   const [switchMode, setSwitchMode] = useState<SwitchMode>('free-run');
+  const [macroAutoMode, setMacroAutoMode] = useState<MacroAutoMode>('neighbor-walk');
+  const [macroLoopsPerEvolve, setMacroLoopsPerEvolve] = useState<number>(2);
   const [zones, setZones] = useState<ParentZone[]>([
     {
       id: 'A',
       name: 'Zone A',
-      length: 8,
+      length: 6,
       color: ZONE_COLORS[0],
       assignment: {
         type: 'genre',
-        genreId: 'techno-house',
-        label: 'テクノ・ハウス',
+        genreId: 'flamenco',
+        label: 'フラメンコ',
         patternIndex: 0,
       },
     },
@@ -177,13 +185,74 @@ export const App: React.FC = () => {
   const activeSequenceSteps =
     playbackMode === 'macro' ? macroAnalysis.steps : singleSteps;
 
-  // Live pattern shown in Turntable Visualizer (reflects current zone when in Macro mode!)
+  const currentStepSafe =
+    activeSequenceSteps[currentStepIndex % Math.max(1, activeSequenceSteps.length)];
+
   const displayedPattern = useMemo(() => {
     if (playbackMode === 'single') return activePattern;
-    const step = activeSequenceSteps[currentStepIndex % Math.max(1, activeSequenceSteps.length)];
-    const z = zones.find((zone) => zone.id === step?.zoneId) ?? zones[0];
+    const z = zones.find((zone) => zone.id === currentStepSafe?.zoneId) ?? zones[0];
     return z ? resolveZonePattern(z, allPatterns, activePattern) : activePattern;
-  }, [playbackMode, activePattern, activeSequenceSteps, currentStepIndex, zones, allPatterns]);
+  }, [playbackMode, activePattern, currentStepSafe, zones, allPatterns]);
+
+  // --- Evolve Parent Zones (Drift inside cluster OR Walk to adjacent clusters on 2D map) ---
+  const evolveParentZones = useCallback((mode: MacroAutoMode) => {
+    if (mode === 'off') return;
+
+    if (mode === 'drift') {
+      setZones((prev) =>
+        prev.map((z) => {
+          if (z.assignment.type !== 'genre') return z;
+          const jump = 1 + Math.floor(Math.random() * 5);
+          return {
+            ...z,
+            assignment: {
+              ...z.assignment,
+              patternIndex: z.assignment.patternIndex + jump,
+            },
+          };
+        })
+      );
+      return;
+    }
+
+    // mode === 'neighbor-walk': slide zones smoothly across adjacent clusters on the 2D map!
+    setZones((prev) => {
+      if (prev.length < 2) return prev;
+      const currentGenreIds: GenreId[] = prev.map((z) =>
+        z.assignment.type === 'genre'
+          ? z.assignment.genreId
+          : z.assignment.pattern.primaryGenre
+      );
+      const lastGenre = currentGenreIds[currentGenreIds.length - 1];
+      const nextNeighbor = pickNextAdjacentGenre(lastGenre, currentGenreIds);
+      const nextDef = GENRE_BY_ID[nextNeighbor];
+
+      return prev.map((z, idx) => {
+        if (idx < prev.length - 1) {
+          const nextZone = prev[idx + 1];
+          return {
+            ...z,
+            assignment:
+              nextZone.assignment.type === 'genre'
+                ? {
+                    ...nextZone.assignment,
+                    patternIndex: nextZone.assignment.patternIndex + 1,
+                  }
+                : nextZone.assignment,
+          };
+        }
+        return {
+          ...z,
+          assignment: {
+            type: 'genre',
+            genreId: nextNeighbor,
+            label: nextDef.nameJa,
+            patternIndex: Math.floor(Math.random() * 40),
+          },
+        };
+      });
+    });
+  }, []);
 
   // --- Audio & MIDI Singletons ---
   const synthRef = useRef<PercussionSynthEngine | null>(null);
@@ -193,13 +262,19 @@ export const App: React.FC = () => {
   if (!synthRef.current) synthRef.current = new PercussionSynthEngine();
   if (!midiRef.current) midiRef.current = new WebMidiEngine();
 
-  // Keep fresh state in ref for zero-stutter lookahead scheduler callbacks
+  const macroLoopCounterRef = useRef(0);
+  const prevVisualStepRef = useRef(-1);
+
   const liveStateRef = useRef({
     steps: activeSequenceSteps,
     bpm,
     division,
     trackMutes,
     midiConfig,
+    playbackMode,
+    macroAutoMode,
+    macroLoopsPerEvolve,
+    totalZoneLength: macroAnalysis.totalZoneLength,
   });
   liveStateRef.current = {
     steps: activeSequenceSteps,
@@ -207,9 +282,12 @@ export const App: React.FC = () => {
     division,
     trackMutes,
     midiConfig,
+    playbackMode,
+    macroAutoMode,
+    macroLoopsPerEvolve,
+    totalZoneLength: macroAnalysis.totalZoneLength,
   };
 
-  // Initialize MIDI callbacks & Scheduler once
   useEffect(() => {
     const midi = midiRef.current!;
     setMidiStatus(midi.getStatus());
@@ -247,6 +325,24 @@ export const App: React.FC = () => {
       onVisualStep: (stepIdx, step) => {
         setCurrentStepIndex(stepIdx);
         setLiveStep(step);
+
+        // Trigger Parent Turntable Auto-Evolve cleanly on macro-cycle boundary
+        const s = liveStateRef.current;
+        const prev = prevVisualStepRef.current;
+        prevVisualStepRef.current = stepIdx;
+        if (
+          s.playbackMode === 'macro' &&
+          s.macroAutoMode !== 'off' &&
+          prev >= 0 &&
+          stepIdx !== prev &&
+          stepIdx % Math.max(1, s.totalZoneLength) === 0
+        ) {
+          macroLoopCounterRef.current += 1;
+          if (macroLoopCounterRef.current >= s.macroLoopsPerEvolve) {
+            macroLoopCounterRef.current = 0;
+            evolveParentZones(s.macroAutoMode);
+          }
+        }
       },
       onMidiPulse: () => {
         setMidiPulse(true);
@@ -259,14 +355,13 @@ export const App: React.FC = () => {
       schedulerRef.current?.stop();
       if (pulseTimer !== null) window.clearTimeout(pulseTimer);
     };
-  }, []);
+  }, [evolveParentZones]);
 
-  // Sync synth enable toggle
   useEffect(() => {
     synthRef.current?.setEnabled(synthEnabled);
   }, [synthEnabled]);
 
-  // Genre Auto-Play timer: cycles smoothly through patterns inside selected genre
+  // Single-genre Auto-Play timer
   const genreAutoIndexRef = useRef(0);
   useEffect(() => {
     if (!autoPlayGenre || !selectedGenre) return;
@@ -285,12 +380,19 @@ export const App: React.FC = () => {
     };
 
     advance();
-    const intervalMs = Math.max(1800, Math.round((60 / bpm) * 4 * 1000)); // ~1 bar of 4/4
+    const intervalMs = Math.max(1800, Math.round((60 / bpm) * 4 * 1000));
     const timer = window.setInterval(advance, intervalMs);
     return () => window.clearInterval(timer);
   }, [autoPlayGenre, selectedGenre, allPatterns, bpm]);
 
   // --- Handlers ---
+  const ensurePlaying = useCallback(() => {
+    if (schedulerRef.current && !schedulerRef.current.getIsPlaying()) {
+      schedulerRef.current.start(0);
+      setIsPlaying(true);
+    }
+  }, []);
+
   const handleTogglePlay = useCallback(() => {
     const sched = schedulerRef.current;
     if (!sched) return;
@@ -303,7 +405,6 @@ export const App: React.FC = () => {
     }
   }, [currentStepIndex]);
 
-  // Keyboard shortcut: Space to Play/Stop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -320,15 +421,15 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleTogglePlay]);
 
-  const handleSelectPattern = useCallback((pattern: RhythmPattern) => {
-    setAutoPlayGenre(false);
-    setActivePattern(pattern);
-    setPlaybackMode('single');
-    if (schedulerRef.current && !schedulerRef.current.getIsPlaying()) {
-      schedulerRef.current.start(0);
-      setIsPlaying(true);
-    }
-  }, []);
+  const handleSelectPattern = useCallback(
+    (pattern: RhythmPattern) => {
+      setAutoPlayGenre(false);
+      setActivePattern(pattern);
+      setPlaybackMode('single');
+      ensurePlaying();
+    },
+    [ensurePlaying]
+  );
 
   const handleChangeTrack = (track: TrackId, period: number, phase: number) => {
     setActivePattern((prev) =>
@@ -398,6 +499,110 @@ export const App: React.FC = () => {
     );
     setPlaybackMode('macro');
   };
+
+  // One-click: build adjacent 3-zone chain + turn on neighbor-walk auto-play + start!
+  const handleStartAdjacentAutoChain = useCallback(
+    (startGenre: GenreId, chainLength = 3) => {
+      setAutoPlayGenre(false);
+      const chain = buildAdjacentChain(startGenre, chainLength);
+      const newZones: ParentZone[] = chain.map((gid, idx) => {
+        const g = GENRE_BY_ID[gid];
+        return {
+          id: ZONE_IDS[idx],
+          name: `Zone ${ZONE_IDS[idx]}`,
+          length: DEFAULT_ZONE_LENGTHS[idx] ?? 8,
+          color: ZONE_COLORS[idx],
+          assignment: {
+            type: 'genre',
+            genreId: gid,
+            label: g.nameJa,
+            patternIndex: Math.floor(Math.random() * 12),
+          },
+        };
+      });
+      macroLoopCounterRef.current = 0;
+      setZones(newZones);
+      setMacroAutoMode('neighbor-walk');
+      setPlaybackMode('macro');
+      setSelectedGenre(null);
+      ensurePlaying();
+    },
+    [ensurePlaying]
+  );
+
+  // One-click: pair anchor genre with a clicked neighboring genre
+  const handlePairWithNeighbor = useCallback(
+    (baseGenre: GenreId, neighborGenre: GenreId) => {
+      setAutoPlayGenre(false);
+      const gA = GENRE_BY_ID[baseGenre];
+      const gB = GENRE_BY_ID[neighborGenre];
+      macroLoopCounterRef.current = 0;
+      setZones([
+        {
+          id: 'A',
+          name: 'Zone A',
+          length: 8,
+          color: ZONE_COLORS[0],
+          assignment: {
+            type: 'genre',
+            genreId: baseGenre,
+            label: gA.nameJa,
+            patternIndex: 0,
+          },
+        },
+        {
+          id: 'B',
+          name: 'Zone B',
+          length: 7,
+          color: ZONE_COLORS[1],
+          assignment: {
+            type: 'genre',
+            genreId: neighborGenre,
+            label: gB.nameJa,
+            patternIndex: 0,
+          },
+        },
+      ]);
+      setMacroAutoMode('drift');
+      setPlaybackMode('macro');
+      setSelectedGenre(null);
+      ensurePlaying();
+    },
+    [ensurePlaying]
+  );
+
+  const handleApplyParentPreset = useCallback(
+    (preset: ParentTurntablePreset) => {
+      setAutoPlayGenre(false);
+      macroLoopCounterRef.current = 0;
+      const newZones: ParentZone[] = preset.zones.map((item, idx) => {
+        const g = GENRE_BY_ID[item.genreId];
+        return {
+          id: ZONE_IDS[idx],
+          name: `Zone ${ZONE_IDS[idx]}`,
+          length: item.length,
+          color: ZONE_COLORS[idx],
+          assignment: {
+            type: 'genre',
+            genreId: item.genreId,
+            label: g.nameJa,
+            patternIndex: 0,
+          },
+        };
+      });
+      setZones(newZones);
+      setSwitchMode(preset.switchMode);
+      setMacroAutoMode(preset.autoMode);
+      setBpm(preset.bpm);
+      setPlaybackMode('macro');
+      setSelectedGenre(null);
+      if (maxN < 7 && preset.zones.some((z) => z.genreId === 'indian' || z.genreId === 'rite-of-spring')) {
+        setMaxN(7);
+      }
+      ensurePlaying();
+    },
+    [ensurePlaying, maxN]
+  );
 
   const handleConnectMidi = async () => {
     const res = await midiRef.current!.connect();
@@ -567,7 +772,7 @@ export const App: React.FC = () => {
             <div className="toolbar-group">
               <span className="toolbar-label mono">Max N:</span>
               <div className="segmented-sm">
-                {[3, 4, 5, 6].map((n) => (
+                {[3, 4, 5, 6, 7].map((n) => (
                   <button
                     key={n}
                     className={maxN === n ? 'active' : ''}
@@ -628,6 +833,8 @@ export const App: React.FC = () => {
             activePattern={displayedPattern}
             selectedGenre={selectedGenre}
             zones={zones}
+            playbackMode={playbackMode}
+            activeZoneId={currentStepSafe?.zoneId}
             showGenreClusters={showGenreClusters}
             onSelectPattern={handleSelectPattern}
             onAssignPatternToZone={handleAssignPatternToZoneIndex}
@@ -635,13 +842,16 @@ export const App: React.FC = () => {
 
           <GenreClusterPanel
             patterns={allPatterns}
+            maxN={maxN}
             selectedGenre={selectedGenre}
             autoPlayGenre={autoPlayGenre}
             onSelectGenre={(gid) => {
               setSelectedGenre(gid);
               if (!gid) setAutoPlayGenre(false);
             }}
+            onAutoUpgradeN={(neededN) => setMaxN((prev) => Math.max(prev, neededN))}
             onToggleAutoPlay={() => setAutoPlayGenre((v) => !v)}
+            onStartAdjacentAutoChain={(gid) => handleStartAdjacentAutoChain(gid, 3)}
             onAssignGenreToZone={handleAssignGenreToZoneIndex}
             onApplyRecommendedBpm={(targetBpm) => setBpm(targetBpm)}
           />
@@ -665,7 +875,6 @@ export const App: React.FC = () => {
           </div>
 
           <div className="cockpit-scroll">
-            {/* Always show live spinning turntable needles at top of cockpit */}
             <TurntableVisualizer
               pattern={displayedPattern}
               inhibitAStrength={inhibitAStrength}
@@ -676,28 +885,17 @@ export const App: React.FC = () => {
 
             {rightTab === 'turntable' ? (
               <>
-                <ChildTurntableControls
-                  pattern={activePattern}
-                  inhibitAStrength={inhibitAStrength}
-                  inhibitB={inhibitB}
-                  trackMutes={trackMutes}
-                  onChangeTrack={handleChangeTrack}
-                  onToggleTrackMute={(tr) =>
-                    setTrackMutes((prev) => ({ ...prev, [tr]: !prev[tr] }))
-                  }
-                  onChangeInhibitA={handleChangeInhibitA}
-                  onChangeInhibitAStrength={handleChangeInhibitAStrength}
-                  onChangeInhibitB={(patch) =>
-                    setInhibitB((prev) => ({ ...prev, ...patch }))
-                  }
-                />
-
+                {/* Parent Turntable placed prominently above Child Controls for instant auto-tour access */}
                 <ParentTurntablePanel
                   playbackMode={playbackMode}
                   onChangePlaybackMode={setPlaybackMode}
                   zones={zones}
                   switchMode={switchMode}
                   onChangeSwitchMode={setSwitchMode}
+                  macroAutoMode={macroAutoMode}
+                  onChangeMacroAutoMode={setMacroAutoMode}
+                  macroLoopsPerEvolve={macroLoopsPerEvolve}
+                  onChangeMacroLoopsPerEvolve={setMacroLoopsPerEvolve}
                   macroAnalysis={macroAnalysis}
                   currentStepIndex={currentStepIndex}
                   allPatterns={allPatterns}
@@ -716,6 +914,10 @@ export const App: React.FC = () => {
                     if (!selectedGenre) return;
                     const idx = zones.findIndex((z) => z.id === zoneId);
                     if (idx >= 0) handleAssignGenreToZoneIndex(idx, selectedGenre);
+                  }}
+                  onAssignSpecificGenre={(zoneId, genreId) => {
+                    const idx = zones.findIndex((z) => z.id === zoneId);
+                    if (idx >= 0) handleAssignGenreToZoneIndex(idx, genreId);
                   }}
                   onStepZoneGenrePattern={(zoneId, delta) =>
                     setZones((prev) =>
@@ -736,23 +938,59 @@ export const App: React.FC = () => {
                     if (zones.length >= 4) return;
                     const nextIdx = zones.length;
                     const nextId = ZONE_IDS[nextIdx];
+                    const lastZ = zones[zones.length - 1];
+                    const lastGenre: GenreId =
+                      lastZ.assignment.type === 'genre'
+                        ? lastZ.assignment.genreId
+                        : lastZ.assignment.pattern.primaryGenre;
+                    const existing = zones.map((z) =>
+                      z.assignment.type === 'genre'
+                        ? z.assignment.genreId
+                        : z.assignment.pattern.primaryGenre
+                    );
+                    const nextGenre = pickNextAdjacentGenre(lastGenre, existing);
+                    const gDef = GENRE_BY_ID[nextGenre];
+
                     setZones((prev) => [
                       ...prev,
                       {
                         id: nextId,
                         name: `Zone ${nextId}`,
-                        length: 6,
+                        length: DEFAULT_ZONE_LENGTHS[nextIdx] ?? 6,
                         color: ZONE_COLORS[nextIdx],
                         assignment: {
-                          type: 'pattern',
-                          pattern: activePattern,
-                          label: `K${activePattern.kick.period}/S${activePattern.snare.period}/H${activePattern.hat.period}`,
+                          type: 'genre',
+                          genreId: nextGenre,
+                          label: gDef.nameJa,
+                          patternIndex: 0,
                         },
                       },
                     ]);
                   }}
                   onRemoveZone={(zoneId) =>
                     setZones((prev) => prev.filter((z) => z.id !== zoneId))
+                  }
+                  onStartAdjacentAutoChain={handleStartAdjacentAutoChain}
+                  onPairWithNeighbor={handlePairWithNeighbor}
+                  onApplyPreset={handleApplyParentPreset}
+                  onEvolveNow={() =>
+                    evolveParentZones(macroAutoMode === 'off' ? 'drift' : macroAutoMode)
+                  }
+                />
+
+                <ChildTurntableControls
+                  pattern={activePattern}
+                  inhibitAStrength={inhibitAStrength}
+                  inhibitB={inhibitB}
+                  trackMutes={trackMutes}
+                  onChangeTrack={handleChangeTrack}
+                  onToggleTrackMute={(tr) =>
+                    setTrackMutes((prev) => ({ ...prev, [tr]: !prev[tr] }))
+                  }
+                  onChangeInhibitA={handleChangeInhibitA}
+                  onChangeInhibitAStrength={handleChangeInhibitAStrength}
+                  onChangeInhibitB={(patch) =>
+                    setInhibitB((prev) => ({ ...prev, ...patch }))
                   }
                 />
               </>

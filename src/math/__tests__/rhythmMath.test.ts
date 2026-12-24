@@ -6,6 +6,11 @@ import {
   generateAllPatterns,
   lcmAll,
 } from '../rhythmGenerator';
+import {
+  buildAdjacentChain,
+  GENRE_DEFINITIONS,
+  getAdjacentGenres,
+} from '../genreClusters';
 import { analyzeMacroCycle } from '../parentCycle';
 import { buildStandardMidiFile } from '../../midi/midiExport';
 import type { MidiConfig, ParentZone } from '../../types/rhythm';
@@ -166,5 +171,32 @@ describe('midiExport — Standard MIDI File binary format', () => {
     expect(bytes[bytes.length - 3]).toBe(0xff);
     expect(bytes[bytes.length - 2]).toBe(0x2f);
     expect(bytes[bytes.length - 1]).toBe(0x00);
+  });
+});
+
+describe('N=7 Indian Tala coverage & adjacent genre chains', () => {
+  it('populates all 12 genres including Indian (7-beat) and Rite of Spring at N=7', () => {
+    const patterns = generateAllPatterns({
+      maxN: 7,
+      includeRest: true,
+      dedupePermutations: false,
+      phaseMode: 'backbeat',
+    });
+    expect(patterns.length).toBeGreaterThan(8000);
+    for (const g of GENRE_DEFINITIONS) {
+      const count = patterns.filter((p) => p.genres.includes(g.id)).length;
+      expect(count).toBeGreaterThan(0);
+    }
+  });
+
+  it('builds distinct neighboring genre chains on the 2D map', () => {
+    const neighbors = getAdjacentGenres('indian', 4);
+    expect(neighbors.length).toBe(4);
+    expect(neighbors.some((n) => n.id === 'indian')).toBe(false);
+
+    const chain = buildAdjacentChain('flamenco', 3);
+    expect(chain.length).toBe(3);
+    expect(new Set(chain).size).toBe(3);
+    expect(chain[0]).toBe('flamenco');
   });
 });

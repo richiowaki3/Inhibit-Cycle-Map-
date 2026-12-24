@@ -20,6 +20,8 @@ export type SwitchMode = 'hard-reset' | 'free-run';
 
 export type PlaybackMode = 'single' | 'macro';
 
+export type MacroAutoMode = 'off' | 'drift' | 'neighbor-walk';
+
 export type StepDivision = '16th' | '8th' | 'triplet';
 
 export interface TrackTurntable {

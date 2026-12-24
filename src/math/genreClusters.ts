@@ -232,6 +232,7 @@ export function assignPatternGenres(pattern: RhythmPattern): {
         break;
       case 'indian':
         if (has5 || allPeriods.some((p) => p === 7)) score += 0.48;
+        if (allPeriods.some((p) => p === 7)) score += 0.22; // Authentic 7-beat Rupak / 14-beat Deepchandi
         break;
       case 'japanese':
         if (features.sparsity >= 0.35 || features.inhibitRate >= 0.38) score += 0.45;
@@ -302,3 +303,118 @@ export function computeConvexHull(points: Point2D[]): Point2D[] {
   upper.pop();
   return lower.concat(upper);
 }
+
+/**
+ * Returns the nearest neighboring genre clusters in 2D map space.
+ */
+export function getAdjacentGenres(
+  genreId: GenreId,
+  count = 4
+): GenreDefinition[] {
+  const origin = GENRE_BY_ID[genreId];
+  return GENRE_DEFINITIONS.filter((g) => g.id !== genreId)
+    .map((g) => ({
+      genre: g,
+      dist: Math.hypot(g.cx - origin.cx, g.cy - origin.cy),
+    }))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, count)
+    .map((item) => item.genre);
+}
+
+/**
+ * Builds a smooth chain of adjacent genres starting from `startGenre` on the 2D map.
+ */
+export function buildAdjacentChain(
+  startGenre: GenreId,
+  chainLength = 3
+): GenreId[] {
+  const chain: GenreId[] = [startGenre];
+  while (chain.length < chainLength) {
+    const current = chain[chain.length - 1];
+    const neighbors = getAdjacentGenres(current, 11);
+    const next = neighbors.find((n) => !chain.includes(n.id));
+    if (!next) break;
+    chain.push(next.id);
+  }
+  return chain;
+}
+
+/**
+ * Picks a smooth next neighboring genre for continuous Adjacent Map Auto-Walk.
+ */
+export function pickNextAdjacentGenre(
+  currentGenre: GenreId,
+  avoidGenres: GenreId[]
+): GenreId {
+  const neighbors = getAdjacentGenres(currentGenre, 5);
+  const fresh = neighbors.filter((n) => !avoidGenres.includes(n.id));
+  const pool = fresh.length > 0 ? fresh.slice(0, 3) : neighbors.slice(0, 3);
+  const idx = Math.floor(Math.random() * pool.length);
+  return pool[idx]?.id ?? neighbors[0].id;
+}
+
+export interface ParentTurntablePreset {
+  id: string;
+  name: string;
+  subtitle: string;
+  bpm: number;
+  switchMode: 'hard-reset' | 'free-run';
+  autoMode: 'off' | 'drift' | 'neighbor-walk';
+  zones: { genreId: GenreId; length: number }[];
+}
+
+export const PARENT_PRESETS: ParentTurntablePreset[] = [
+  {
+    id: 'flamenco-12',
+    name: 'フラメンコ 12拍',
+    subtitle: '6+6 コンパス (Hard Reset)',
+    bpm: 124,
+    switchMode: 'hard-reset',
+    autoMode: 'drift',
+    zones: [
+      { genreId: 'flamenco', length: 6 },
+      { genreId: 'latin', length: 6 },
+    ],
+  },
+  {
+    id: 'adjacent-groove',
+    name: '隣接グルーヴ旅',
+    subtitle: 'テクノ→ファンク→ラテン (自動遊泳)',
+    bpm: 118,
+    switchMode: 'free-run',
+    autoMode: 'neighbor-walk',
+    zones: [
+      { genreId: 'techno-house', length: 8 },
+      { genreId: 'funk', length: 8 },
+      { genreId: 'latin', length: 6 },
+    ],
+  },
+  {
+    id: 'tala-rite',
+    name: '変拍子インド〜祭典',
+    subtitle: 'フラメンコ→インド7拍→春の祭典',
+    bpm: 126,
+    switchMode: 'free-run',
+    autoMode: 'drift',
+    zones: [
+      { genreId: 'flamenco', length: 6 },
+      { genreId: 'indian', length: 7 },
+      { genreId: 'rite-of-spring', length: 5 },
+    ],
+  },
+  {
+    id: 'ma-space',
+    name: '休符「間」の旅',
+    subtitle: 'ヒップホップ→日本の間→DnB',
+    bpm: 108,
+    switchMode: 'hard-reset',
+    autoMode: 'neighbor-walk',
+    zones: [
+      { genreId: 'hiphop', length: 8 },
+      { genreId: 'japanese', length: 6 },
+      { genreId: 'dnb', length: 8 },
+    ],
+  },
+];
+
