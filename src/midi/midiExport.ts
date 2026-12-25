@@ -102,11 +102,12 @@ export function buildStandardMidiFile(options: MidiExportOptions): Uint8Array {
 
       for (const tid of tracks) {
         const ts = st.tracks[tid];
-        if (ts.status === 'hit' || ts.status === 'ghost') {
+        if (ts.status === 'accent' || ts.status === 'hit' || ts.status === 'ghost') {
           const note = Math.max(0, Math.min(127, Math.round(midiConfig.notes[tid])));
+          const velBoost = ts.status === 'accent' ? 1.15 : 1.0;
           const vel = Math.max(
             1,
-            Math.min(127, Math.round(midiConfig.baseVelocity * ts.velocity))
+            Math.min(127, Math.round(midiConfig.baseVelocity * ts.velocity * velBoost))
           );
           events.push({
             tick: tickOn,

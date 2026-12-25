@@ -1,4 +1,5 @@
 import type {
+  AccentConfig,
   EvaluatedStep,
   GeneratorOptions,
   InhibitTurntable,
@@ -393,13 +394,15 @@ export function generateAllPatterns(options: GeneratorOptions): RhythmPattern[] 
 }
 
 /**
- * Evaluates a single step for a pattern with continuous −A strength and optional −B break turntable.
+ * Evaluates a single step for a pattern with continuous −A strength, optional −B break,
+ * and optional ★ Accent child turntable (strictly non-colliding with −A/−B).
  */
 export function evaluateSinglePatternStep(
   pattern: RhythmPattern,
   step: number,
   inhibitAStrength: number,
-  inhibitB?: LiveInhibitConfig
+  inhibitB?: LiveInhibitConfig,
+  accent?: AccentConfig
 ): EvaluatedStep {
   const kRaw = doesTurntableFire(step, pattern.kick.period, pattern.kick.phase);
   const sRaw = doesTurntableFire(step, pattern.snare.period, pattern.snare.phase);
@@ -412,6 +415,19 @@ export function evaluateSinglePatternStep(
     Boolean(inhibitB?.enabled) &&
     doesTurntableFire(step, inhibitB!.period, inhibitB!.phase);
 
+  const rawAccentHit =
+    Boolean(accent?.enabled) &&
+    doesTurntableFire(step, accent!.period, accent!.phase);
+  // Strict non-collision guarantee: Accent NEVER fires on a rest/inhibit step
+  const accentSuppressedByRest = rawAccentHit && (inhAHit || inhBHit);
+  const accentHit = rawAccentHit && !inhAHit && !inhBHit;
+
+  // Dynamic headroom when Accent turntable is enabled so accented hits stand out clearly
+  const accentContrast = accent?.enabled
+    ? Math.max(0.1, Math.min(1, accent.strength / 100))
+    : 0;
+  const normalVel = accent?.enabled ? Math.max(0.52, 1.0 - accentContrast * 0.34) : 1.0;
+
   let velMult = 1.0;
   if (inhAHit) {
     velMult *= Math.max(0, 1 - inhibitAStrength / 100);
@@ -422,16 +438,58 @@ export function evaluateSinglePatternStep(
 
   const makeTrack = (rawHit: boolean): TrackStepState => {
     if (!rawHit) {
-      return { rawHit: false, inhibited: false, velocity: 0, status: 'rest' };
+      return {
+        rawHit: false,
+        inhibited: false,
+        accented: false,
+        velocity: 0,
+        status: 'rest',
+      };
     }
     const inhibited = inhAHit || inhBHit;
-    if (!inhibited || velMult >= 0.999) {
-      return { rawHit: true, inhibited: false, velocity: 1, status: 'hit' };
+    if (inhibited) {
+      if (velMult >= 0.999) {
+        return {
+          rawHit: true,
+          inhibited: false,
+          accented: false,
+          velocity: normalVel,
+          status: 'hit',
+        };
+      }
+      if (velMult <= 0.001) {
+        return {
+          rawHit: true,
+          inhibited: true,
+          accented: false,
+          velocity: 0,
+          status: 'muted',
+        };
+      }
+      return {
+        rawHit: true,
+        inhibited: true,
+        accented: false,
+        velocity: velMult * normalVel,
+        status: 'ghost',
+      };
     }
-    if (velMult <= 0.001) {
-      return { rawHit: true, inhibited: true, velocity: 0, status: 'muted' };
+    if (accentHit) {
+      return {
+        rawHit: true,
+        inhibited: false,
+        accented: true,
+        velocity: 1.0,
+        status: 'accent',
+      };
     }
-    return { rawHit: true, inhibited: true, velocity: velMult, status: 'ghost' };
+    return {
+      rawHit: true,
+      inhibited: false,
+      accented: false,
+      velocity: normalVel,
+      status: 'hit',
+    };
   };
 
   const tracks: Record<TrackId, TrackStepState> = {
@@ -445,6 +503,8 @@ export function evaluateSinglePatternStep(
     tracks,
     inhibitAHit: inhAHit,
     inhibitBHit: inhBHit,
+    accentHit,
+    accentSuppressedByRest,
     angles: {
       kick: getTurntableAngle(step, pattern.kick.period, pattern.kick.phase),
       snare: getTurntableAngle(step, pattern.snare.period, pattern.snare.phase),
@@ -452,10 +512,12 @@ export function evaluateSinglePatternStep(
       inhibitA: pattern.inhibitA.enabled
         ? getTurntableAngle(step, pattern.inhibitA.period, pattern.inhibitA.phase)
         : 0,
-      inhibitB:
-        inhibitB?.enabled
-          ? getTurntableAngle(step, inhibitB.period, inhibitB.phase)
-          : 0,
+      inhibitB: inhibitB?.enabled
+        ? getTurntableAngle(step, inhibitB.period, inhibitB.phase)
+        : 0,
+      accent: accent?.enabled
+        ? getTurntableAngle(step, accent.period, accent.phase)
+        : 0,
     },
   };
 }
@@ -464,16 +526,20 @@ export function evaluateSinglePatternCycle(
   pattern: RhythmPattern,
   inhibitAStrength: number,
   inhibitB?: LiveInhibitConfig,
-  maxSteps = 64
+  maxSteps = 64,
+  accent?: AccentConfig
 ): EvaluatedStep[] {
   const activePeriods = [pattern.kick.period, pattern.snare.period, pattern.hat.period];
   if (pattern.inhibitA.enabled) activePeriods.push(pattern.inhibitA.period);
   if (inhibitB?.enabled) activePeriods.push(inhibitB.period);
+  if (accent?.enabled) activePeriods.push(accent.period);
 
   const cycleLen = Math.min(lcmAll(activePeriods), maxSteps);
   const steps: EvaluatedStep[] = [];
   for (let i = 0; i < cycleLen; i++) {
-    steps.push(evaluateSinglePatternStep(pattern, i, inhibitAStrength, inhibitB));
+    steps.push(
+      evaluateSinglePatternStep(pattern, i, inhibitAStrength, inhibitB, accent)
+    );
   }
   return steps;
 }

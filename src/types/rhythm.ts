@@ -20,7 +20,29 @@ export type SwitchMode = 'hard-reset' | 'free-run';
 
 export type PlaybackMode = 'single' | 'macro';
 
-export type MacroAutoMode = 'off' | 'drift' | 'neighbor-walk';
+export type MacroAutoMode = 'off' | 'musical-arc' | 'gentle-drift';
+
+export type MusicalArcStage = 'establish' | 'tension' | 'climax' | 'break';
+
+export type ZoneLetter = 'A' | 'B' | 'C' | 'D';
+
+export type FormTemplateId =
+  | 'aba'
+  | 'aab'
+  | 'ababc'
+  | 'abacada'
+  | 'abcba'
+  | 'abcdcba';
+
+export interface FormTemplateDefinition {
+  id: FormTemplateId;
+  category: 'ternary' | 'odd' | 'palindrome';
+  categoryLabel: string;
+  name: string;
+  sequence: ZoneLetter[];
+  requiredLetters: ZoneLetter[];
+  description: string;
+}
 
 export type StepDivision = '16th' | '8th' | 'triplet';
 
@@ -38,6 +60,16 @@ export interface InhibitTurntable {
 export interface LiveInhibitConfig extends InhibitTurntable {
   /** 0 = pass-through, 1..99 = ghost attenuation, 100 = full mute */
   strength: number;
+}
+
+export interface AccentConfig {
+  enabled: boolean;
+  period: number;
+  phase: number;
+  /** 0..100: dynamic contrast between accented (100%) and normal hits */
+  strength: number;
+  /** Automatically avoids colliding phase with −A when possible */
+  autoAvoidRest: boolean;
 }
 
 export interface PatternFeatures {
@@ -82,10 +114,8 @@ export interface GenreDefinition {
   color: string;
   description: string;
   recommendedBpm: number;
-  /** Anchor center in [0..1] x [0..1] map space */
   cx: number;
   cy: number;
-  /** Default visual ellipse radii if sparse */
   rx: number;
   ry: number;
 }
@@ -93,13 +123,15 @@ export interface GenreDefinition {
 export interface TrackStepState {
   rawHit: boolean;
   inhibited: boolean;
-  velocity: number; // 0..1
-  status: 'hit' | 'ghost' | 'muted' | 'rest';
+  accented: boolean;
+  velocity: number; // 0..1 (accented hits reach 1.0; normal hits have headroom when accent is enabled)
+  status: 'accent' | 'hit' | 'ghost' | 'muted' | 'rest';
 }
 
 export interface EvaluatedStep {
   stepIndex: number;
   zoneId?: string;
+  zoneSlotIndex?: number;
   zoneName?: string;
   zoneColor?: string;
   zoneStep?: number;
@@ -107,6 +139,10 @@ export interface EvaluatedStep {
   tracks: Record<TrackId, TrackStepState>;
   inhibitAHit: boolean;
   inhibitBHit: boolean;
+  /** True ONLY when Accent fires AND does NOT collide with −A or −B */
+  accentHit: boolean;
+  /** True if Accent raw trigger collided with −A/−B and was suppressed */
+  accentSuppressedByRest?: boolean;
   /** Normalized turntable needle angles [0..1) */
   angles: {
     kick: number;
@@ -114,29 +150,33 @@ export interface EvaluatedStep {
     hat: number;
     inhibitA: number;
     inhibitB: number;
+    accent: number;
   };
 }
 
-export type ZoneAssignment =
-  | {
-      type: 'pattern';
-      pattern: RhythmPattern;
-      label: string;
-    }
-  | {
-      type: 'genre';
-      genreId: GenreId;
-      label: string;
-      /** Currently selected pattern index within the genre cluster */
-      patternIndex: number;
-    };
-
-export interface ParentZone {
-  id: string;
-  name: string;
-  length: number;
+/**
+ * One reusable musical slot (A, B, C, or D) referenced by Form Templates.
+ * Holds an immutable `anchor` point on the 2D map plus the current `live` adjacent neighbor.
+ */
+export interface ZoneSlotConfig {
+  letter: ZoneLetter;
   color: string;
-  assignment: ZoneAssignment;
+  length: number;
+  anchor: RhythmPattern;
+  live: RhythmPattern;
+}
+
+export type ZoneBank = Record<ZoneLetter, ZoneSlotConfig>;
+
+/**
+ * Unrolled concrete slot in the Parent Turntable sequence (e.g. A, B, A, C, A, D, A).
+ */
+export interface UnrolledParentSlot {
+  slotIndex: number;
+  letter: ZoneLetter;
+  color: string;
+  length: number;
+  pattern: RhythmPattern;
 }
 
 export interface MacroCycleAnalysis {
@@ -150,6 +190,7 @@ export interface MacroCycleAnalysis {
     snare: number;
     hat: number;
     inhibitA: number;
+    accent: number;
   };
   steps: EvaluatedStep[];
   truncatedForDisplay: boolean;

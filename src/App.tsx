@@ -12,32 +12,40 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import type {
+  AccentConfig,
   EvaluatedStep,
+  FormTemplateId,
   GenreId,
   LiveInhibitConfig,
   MacroAutoMode,
   MidiConfig,
   MidiLogEntry,
-  ParentZone,
+  MusicalArcStage,
   PhaseMode,
   PlaybackMode,
   RhythmPattern,
   StepDivision,
   SwitchMode,
   TrackId,
+  ZoneBank,
+  ZoneLetter,
 } from './types/rhythm';
 import {
   createPatternFromParams,
   evaluateSinglePatternCycle,
   generateAllPatterns,
 } from './math/rhythmGenerator';
+import { buildAdjacentChain } from './math/genreClusters';
 import {
-  buildAdjacentChain,
-  GENRE_BY_ID,
-  pickNextAdjacentGenre,
-  type ParentTurntablePreset,
-} from './math/genreClusters';
-import { analyzeMacroCycle, resolveZonePattern } from './math/parentCycle';
+  ARC_STAGE_META,
+  ARC_STAGE_ORDER,
+  findBestNonCollidingAccentPhase,
+  FORM_TEMPLATE_BY_ID,
+  pickMusicalAdjacentNeighbor,
+  unrollFormTemplate,
+  ZONE_COLORS,
+} from './math/formTemplates';
+import { analyzeMacroCycle } from './math/parentCycle';
 import { PercussionSynthEngine } from './audio/synthEngine';
 import { RhythmScheduler } from './audio/scheduler';
 import {
@@ -55,12 +63,42 @@ import { ParentTurntablePanel } from './components/ParentTurntablePanel';
 import { MidiStudioPanel } from './components/MidiStudioPanel';
 import { LiveTimeline } from './components/LiveTimeline';
 
-const ZONE_COLORS = ['#22d3ee', '#f59e0b', '#a78bfa', '#34d399'];
-const ZONE_IDS = ['A', 'B', 'C', 'D'];
-const DEFAULT_ZONE_LENGTHS = [8, 7, 6, 8];
+function createInitialBank(): ZoneBank {
+  const patA = createPatternFromParams(
+    { period: 4, phase: 0 },
+    { period: 2, phase: 1 },
+    { period: 1, phase: 0 },
+    { enabled: true, period: 5, phase: 2 }
+  );
+  const patB = createPatternFromParams(
+    { period: 3, phase: 0 },
+    { period: 4, phase: 2 },
+    { period: 2, phase: 0 },
+    { enabled: true, period: 5, phase: 1 }
+  );
+  const patC = createPatternFromParams(
+    { period: 5, phase: 0 },
+    { period: 3, phase: 1 },
+    { period: 2, phase: 1 },
+    { enabled: true, period: 7, phase: 3 }
+  );
+  const patD = createPatternFromParams(
+    { period: 4, phase: 0 },
+    { period: 5, phase: 2 },
+    { period: 3, phase: 0 },
+    { enabled: true, period: 3, phase: 1 }
+  );
+
+  return {
+    A: { letter: 'A', color: ZONE_COLORS.A, length: 8, anchor: patA, live: patA },
+    B: { letter: 'B', color: ZONE_COLORS.B, length: 8, anchor: patB, live: patB },
+    C: { letter: 'C', color: ZONE_COLORS.C, length: 6, anchor: patC, live: patC },
+    D: { letter: 'D', color: ZONE_COLORS.D, length: 6, anchor: patD, live: patD },
+  };
+}
 
 export const App: React.FC = () => {
-  // --- Enumeration Controls (default N=7 covers all Indian Talas including 7-beat Rupak & 14-beat Deepchandi) ---
+  // --- Enumeration Controls (N=7 default covers full Indian Tala & Rite of Spring) ---
   const [maxN, setMaxN] = useState<number>(7);
   const [includeRest, setIncludeRest] = useState<boolean>(true);
   const [dedupePermutations, setDedupePermutations] = useState<boolean>(false);
@@ -78,7 +116,7 @@ export const App: React.FC = () => {
     [maxN, includeRest, dedupePermutations, phaseMode]
   );
 
-  // --- Active Pattern & Live Overrides ---
+  // --- Active Pattern & Child Turntables (+3 / −A / ★Accent / −B) ---
   const [activePattern, setActivePattern] = useState<RhythmPattern>(() =>
     createPatternFromParams(
       { period: 4, phase: 0 },
@@ -94,47 +132,35 @@ export const App: React.FC = () => {
     phase: 15,
     strength: 100,
   });
+  const [accentConfig, setAccentConfig] = useState<AccentConfig>({
+    enabled: true,
+    period: 3,
+    phase: 0,
+    strength: 70,
+    autoAvoidRest: true,
+  });
   const [trackMutes, setTrackMutes] = useState<Record<TrackId, boolean>>({
     kick: false,
     snare: false,
     hat: false,
   });
 
-  // --- Genre Selection & Auto-Play ---
+  // --- Genre Selection & Single-Genre Auto-Play ---
   const [selectedGenre, setSelectedGenre] = useState<GenreId | null>(null);
   const [autoPlayGenre, setAutoPlayGenre] = useState<boolean>(false);
 
-  // --- Parent Meta-Turntable & Auto-Evolve ---
+  // --- Parent Meta-Turntable: Form Templates + Musical Arc + Repeat Lock (4 repeats default) ---
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('single');
+  const [formTemplateId, setFormTemplateId] = useState<FormTemplateId>('abcba');
+  const [zoneBank, setZoneBank] = useState<ZoneBank>(() => createInitialBank());
   const [switchMode, setSwitchMode] = useState<SwitchMode>('free-run');
-  const [macroAutoMode, setMacroAutoMode] = useState<MacroAutoMode>('neighbor-walk');
-  const [macroLoopsPerEvolve, setMacroLoopsPerEvolve] = useState<number>(2);
-  const [zones, setZones] = useState<ParentZone[]>([
-    {
-      id: 'A',
-      name: 'Zone A',
-      length: 6,
-      color: ZONE_COLORS[0],
-      assignment: {
-        type: 'genre',
-        genreId: 'flamenco',
-        label: 'フラメンコ',
-        patternIndex: 0,
-      },
-    },
-    {
-      id: 'B',
-      name: 'Zone B',
-      length: 7,
-      color: ZONE_COLORS[1],
-      assignment: {
-        type: 'genre',
-        genreId: 'indian',
-        label: 'インド（ターラ）',
-        patternIndex: 0,
-      },
-    },
-  ]);
+  const [macroAutoMode, setMacroAutoMode] = useState<MacroAutoMode>('musical-arc');
+  const [repeatsPerStage, setRepeatsPerStage] = useState<number>(4);
+  const [repeatProgress, setRepeatProgress] = useState<number>(0);
+  const [arcStage, setArcStage] = useState<MusicalArcStage>('establish');
+  const [arcDynamicsSync, setArcDynamicsSync] = useState<boolean>(true);
+  const [mapPickTarget, setMapPickTarget] = useState<ZoneLetter | null>(null);
+  const [isSequentialPick, setIsSequentialPick] = useState<boolean>(false);
 
   // --- Transport & Audio ---
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -157,29 +183,66 @@ export const App: React.FC = () => {
     notes: { kick: 36, snare: 38, hat: 42 },
     inhibitNoteEnabled: false,
     inhibitNote: 37,
-    baseVelocity: 112,
+    baseVelocity: 110,
     gateMs: 60,
     clockEnabled: false,
   });
 
-  // --- Evaluated Sequences ---
+  // Effective dynamics when Musical Arc dynamics sync is active in Macro mode
+  const effectiveInhibitStrength = useMemo(() => {
+    if (playbackMode !== 'macro' || !arcDynamicsSync || macroAutoMode !== 'musical-arc') {
+      return inhibitAStrength;
+    }
+    const delta = ARC_STAGE_META[arcStage].inhibitDelta;
+    return Math.max(0, Math.min(100, inhibitAStrength + delta));
+  }, [playbackMode, arcDynamicsSync, macroAutoMode, arcStage, inhibitAStrength]);
+
+  const effectiveAccentConfig = useMemo<AccentConfig>(() => {
+    const base = accentConfig;
+    let phase = base.phase;
+    if (base.enabled && base.autoAvoidRest) {
+      phase = findBestNonCollidingAccentPhase(
+        base.period,
+        base.phase,
+        activePattern.inhibitA
+      ).phase;
+    }
+    let strength = base.strength;
+    if (playbackMode === 'macro' && arcDynamicsSync && macroAutoMode === 'musical-arc') {
+      strength = Math.max(15, Math.min(100, base.strength + ARC_STAGE_META[arcStage].accentBoost));
+    }
+    return { ...base, phase, strength };
+  }, [accentConfig, activePattern.inhibitA, playbackMode, arcDynamicsSync, macroAutoMode, arcStage]);
+
+  // --- Unrolled Parent Form Slots & Evaluated Sequences ---
+  const unrolledSlots = useMemo(
+    () => unrollFormTemplate(formTemplateId, zoneBank),
+    [formTemplateId, zoneBank]
+  );
+
   const singleSteps = useMemo(
-    () => evaluateSinglePatternCycle(activePattern, inhibitAStrength, inhibitB, 128),
-    [activePattern, inhibitAStrength, inhibitB]
+    () =>
+      evaluateSinglePatternCycle(
+        activePattern,
+        inhibitAStrength,
+        inhibitB,
+        128,
+        effectiveAccentConfig
+      ),
+    [activePattern, inhibitAStrength, inhibitB, effectiveAccentConfig]
   );
 
   const macroAnalysis = useMemo(
     () =>
       analyzeMacroCycle(
-        zones,
-        allPatterns,
-        activePattern,
+        unrolledSlots,
         switchMode,
-        inhibitAStrength,
+        effectiveInhibitStrength,
         inhibitB,
+        effectiveAccentConfig,
         256
       ),
-    [zones, allPatterns, activePattern, switchMode, inhibitAStrength, inhibitB]
+    [unrolledSlots, switchMode, effectiveInhibitStrength, inhibitB, effectiveAccentConfig]
   );
 
   const activeSequenceSteps =
@@ -188,71 +251,100 @@ export const App: React.FC = () => {
   const currentStepSafe =
     activeSequenceSteps[currentStepIndex % Math.max(1, activeSequenceSteps.length)];
 
+  const activeZoneLetter = (currentStepSafe?.zoneId as ZoneLetter | undefined) ?? 'A';
+
   const displayedPattern = useMemo(() => {
     if (playbackMode === 'single') return activePattern;
-    const z = zones.find((zone) => zone.id === currentStepSafe?.zoneId) ?? zones[0];
-    return z ? resolveZonePattern(z, allPatterns, activePattern) : activePattern;
-  }, [playbackMode, activePattern, currentStepSafe, zones, allPatterns]);
+    return zoneBank[activeZoneLetter]?.live ?? activePattern;
+  }, [playbackMode, activePattern, zoneBank, activeZoneLetter]);
 
-  // --- Evolve Parent Zones (Drift inside cluster OR Walk to adjacent clusters on 2D map) ---
-  const evolveParentZones = useCallback((mode: MacroAutoMode) => {
-    if (mode === 'off') return;
+  // --- Musical Arc / Gentle Drift Evolution (1 slot mutated at a time around its anchor!) ---
+  const driftCursorRef = useRef(0);
+  const allPatternsRef = useRef(allPatterns);
+  allPatternsRef.current = allPatterns;
 
-    if (mode === 'drift') {
-      setZones((prev) =>
-        prev.map((z) => {
-          if (z.assignment.type !== 'genre') return z;
-          const jump = 1 + Math.floor(Math.random() * 5);
-          return {
-            ...z,
-            assignment: {
-              ...z.assignment,
-              patternIndex: z.assignment.patternIndex + jump,
-            },
-          };
-        })
-      );
-      return;
-    }
+  const applyStageToBank = useCallback(
+    (stage: MusicalArcStage, templateId: FormTemplateId) => {
+      const letters = FORM_TEMPLATE_BY_ID[templateId].requiredLetters;
+      const pool = allPatternsRef.current;
 
-    // mode === 'neighbor-walk': slide zones smoothly across adjacent clusters on the 2D map!
-    setZones((prev) => {
-      if (prev.length < 2) return prev;
-      const currentGenreIds: GenreId[] = prev.map((z) =>
-        z.assignment.type === 'genre'
-          ? z.assignment.genreId
-          : z.assignment.pattern.primaryGenre
-      );
-      const lastGenre = currentGenreIds[currentGenreIds.length - 1];
-      const nextNeighbor = pickNextAdjacentGenre(lastGenre, currentGenreIds);
-      const nextDef = GENRE_BY_ID[nextNeighbor];
-
-      return prev.map((z, idx) => {
-        if (idx < prev.length - 1) {
-          const nextZone = prev[idx + 1];
-          return {
-            ...z,
-            assignment:
-              nextZone.assignment.type === 'genre'
-                ? {
-                    ...nextZone.assignment,
-                    patternIndex: nextZone.assignment.patternIndex + 1,
-                  }
-                : nextZone.assignment,
-          };
+      setZoneBank((prev) => {
+        if (stage === 'establish') {
+          // Cleanly resolve back to the user's anchor points
+          const next: ZoneBank = { ...prev };
+          for (const l of letters) {
+            next[l] = { ...prev[l], live: prev[l].anchor };
+          }
+          return next;
         }
+
+        // Mutate ONE non-home slot (or rotate carefully) so 2/3 of the motif stays stable!
+        const nonHome = letters.filter((l) => l !== 'A');
+        let targetLetter: ZoneLetter = nonHome[0] ?? 'A';
+        if (stage === 'tension') {
+          targetLetter = nonHome[nonHome.length - 1] ?? 'B';
+        } else if (stage === 'climax') {
+          targetLetter = nonHome[0] ?? 'B';
+        } else if (stage === 'break') {
+          // For Break/Ma, thin out the turnaround or home subtly
+          targetLetter = nonHome.length >= 2 ? nonHome[1] : 'A';
+        }
+
+        const slot = prev[targetLetter];
+        const neighbor = pickMusicalAdjacentNeighbor(
+          slot.anchor,
+          slot.live,
+          pool,
+          stage,
+          0.22
+        );
         return {
-          ...z,
-          assignment: {
-            type: 'genre',
-            genreId: nextNeighbor,
-            label: nextDef.nameJa,
-            patternIndex: Math.floor(Math.random() * 40),
-          },
+          ...prev,
+          [targetLetter]: { ...slot, live: neighbor },
         };
       });
+    },
+    []
+  );
+
+  const applyGentleDriftToBank = useCallback((templateId: FormTemplateId) => {
+    const letters = FORM_TEMPLATE_BY_ID[templateId].requiredLetters;
+    const targetLetter = letters[driftCursorRef.current % letters.length];
+    driftCursorRef.current += 1;
+    const pool = allPatternsRef.current;
+
+    setZoneBank((prev) => {
+      const slot = prev[targetLetter];
+      const nextStage: MusicalArcStage =
+        driftCursorRef.current % 3 === 0 ? 'climax' : driftCursorRef.current % 3 === 1 ? 'tension' : 'break';
+      const neighbor = pickMusicalAdjacentNeighbor(
+        slot.anchor,
+        slot.live,
+        pool,
+        nextStage,
+        0.18
+      );
+      return {
+        ...prev,
+        [targetLetter]: { ...slot, live: neighbor },
+      };
     });
   }, []);
+
+  const advanceMusicalArc = useCallback(
+    (mode: MacroAutoMode, currentStage: MusicalArcStage, templateId: FormTemplateId) => {
+      if (mode === 'off') return;
+      if (mode === 'gentle-drift') {
+        applyGentleDriftToBank(templateId);
+        return;
+      }
+      const nextIdx = (ARC_STAGE_ORDER.indexOf(currentStage) + 1) % ARC_STAGE_ORDER.length;
+      const nextStage = ARC_STAGE_ORDER[nextIdx];
+      setArcStage(nextStage);
+      applyStageToBank(nextStage, templateId);
+    },
+    [applyGentleDriftToBank, applyStageToBank]
+  );
 
   // --- Audio & MIDI Singletons ---
   const synthRef = useRef<PercussionSynthEngine | null>(null);
@@ -262,7 +354,7 @@ export const App: React.FC = () => {
   if (!synthRef.current) synthRef.current = new PercussionSynthEngine();
   if (!midiRef.current) midiRef.current = new WebMidiEngine();
 
-  const macroLoopCounterRef = useRef(0);
+  const repeatCounterRef = useRef(0);
   const prevVisualStepRef = useRef(-1);
 
   const liveStateRef = useRef({
@@ -273,7 +365,9 @@ export const App: React.FC = () => {
     midiConfig,
     playbackMode,
     macroAutoMode,
-    macroLoopsPerEvolve,
+    repeatsPerStage,
+    arcStage,
+    formTemplateId,
     totalZoneLength: macroAnalysis.totalZoneLength,
   });
   liveStateRef.current = {
@@ -284,7 +378,9 @@ export const App: React.FC = () => {
     midiConfig,
     playbackMode,
     macroAutoMode,
-    macroLoopsPerEvolve,
+    repeatsPerStage,
+    arcStage,
+    formTemplateId,
     totalZoneLength: macroAnalysis.totalZoneLength,
   };
 
@@ -326,10 +422,11 @@ export const App: React.FC = () => {
         setCurrentStepIndex(stepIdx);
         setLiveStep(step);
 
-        // Trigger Parent Turntable Auto-Evolve cleanly on macro-cycle boundary
+        // Strict downbeat boundary counting (e.g. 4 full repeats of the Form Template before moving!)
         const s = liveStateRef.current;
         const prev = prevVisualStepRef.current;
         prevVisualStepRef.current = stepIdx;
+
         if (
           s.playbackMode === 'macro' &&
           s.macroAutoMode !== 'off' &&
@@ -337,10 +434,13 @@ export const App: React.FC = () => {
           stepIdx !== prev &&
           stepIdx % Math.max(1, s.totalZoneLength) === 0
         ) {
-          macroLoopCounterRef.current += 1;
-          if (macroLoopCounterRef.current >= s.macroLoopsPerEvolve) {
-            macroLoopCounterRef.current = 0;
-            evolveParentZones(s.macroAutoMode);
+          repeatCounterRef.current += 1;
+          if (repeatCounterRef.current >= s.repeatsPerStage) {
+            repeatCounterRef.current = 0;
+            setRepeatProgress(0);
+            advanceMusicalArc(s.macroAutoMode, s.arcStage, s.formTemplateId);
+          } else {
+            setRepeatProgress(repeatCounterRef.current);
           }
         }
       },
@@ -355,7 +455,7 @@ export const App: React.FC = () => {
       schedulerRef.current?.stop();
       if (pulseTimer !== null) window.clearTimeout(pulseTimer);
     };
-  }, [evolveParentZones]);
+  }, [advanceMusicalArc]);
 
   useEffect(() => {
     synthRef.current?.setEnabled(synthEnabled);
@@ -431,6 +531,122 @@ export const App: React.FC = () => {
     [ensurePlaying]
   );
 
+  const handlePickPatternForLetter = useCallback(
+    (letter: ZoneLetter, pattern: RhythmPattern) => {
+      setZoneBank((prev) => ({
+        ...prev,
+        [letter]: { ...prev[letter], anchor: pattern, live: pattern },
+      }));
+      setActivePattern(pattern);
+
+      if (isSequentialPick) {
+        const req = FORM_TEMPLATE_BY_ID[formTemplateId].requiredLetters;
+        const idx = req.indexOf(letter);
+        if (idx >= 0 && idx + 1 < req.length) {
+          setMapPickTarget(req[idx + 1]);
+        } else {
+          // Finished picking all required anchors!
+          setMapPickTarget(null);
+          setIsSequentialPick(false);
+          setArcStage('establish');
+          repeatCounterRef.current = 0;
+          setRepeatProgress(0);
+          setPlaybackMode('macro');
+          ensurePlaying();
+        }
+      } else {
+        setMapPickTarget(null);
+        setPlaybackMode('macro');
+        ensurePlaying();
+      }
+    },
+    [isSequentialPick, formTemplateId, ensurePlaying]
+  );
+
+  const handleStartPickSequence = useCallback(() => {
+    const req = FORM_TEMPLATE_BY_ID[formTemplateId].requiredLetters;
+    setIsSequentialPick(true);
+    setMapPickTarget(req[0]);
+  }, [formTemplateId]);
+
+  const handleAutoPickMusicalAnchors = useCallback(() => {
+    if (allPatterns.length === 0) return;
+    const pickFromGenre = (gid: GenreId): RhythmPattern => {
+      const m = allPatterns.filter((p) => p.genres.includes(gid));
+      const src = m.length > 0 ? m : allPatterns;
+      return src[Math.floor(Math.random() * src.length)];
+    };
+
+    const startGenres: GenreId[] = [
+      'techno-house',
+      'funk',
+      'flamenco',
+      'latin',
+      'indian',
+      'hiphop',
+    ];
+    const seed = startGenres[Math.floor(Math.random() * startGenres.length)];
+    const chain = buildAdjacentChain(seed, 4);
+    const [pA, pB, pC, pD] = chain.map(pickFromGenre);
+
+    setZoneBank((prev) => ({
+      A: { ...prev.A, anchor: pA, live: pA },
+      B: { ...prev.B, anchor: pB, live: pB },
+      C: { ...prev.C, anchor: pC, live: pC },
+      D: { ...prev.D, anchor: pD, live: pD },
+    }));
+    setArcStage('establish');
+    repeatCounterRef.current = 0;
+    setRepeatProgress(0);
+    setPlaybackMode('macro');
+    ensurePlaying();
+  }, [allPatterns, ensurePlaying]);
+
+  const handleStartAdjacentFromGenre = useCallback(
+    (startGenre: GenreId) => {
+      setAutoPlayGenre(false);
+      const chain = buildAdjacentChain(startGenre, 4);
+      const pickOne = (gid: GenreId): RhythmPattern => {
+        const m = allPatterns.filter((p) => p.genres.includes(gid));
+        const src = m.length > 0 ? m : allPatterns;
+        return src[Math.floor(Math.random() * src.length)];
+      };
+      const [pA, pB, pC, pD] = chain.map(pickOne);
+      setZoneBank((prev) => ({
+        A: { ...prev.A, anchor: pA, live: pA },
+        B: { ...prev.B, anchor: pB, live: pB },
+        C: { ...prev.C, anchor: pC, live: pC },
+        D: { ...prev.D, anchor: pD, live: pD },
+      }));
+      setArcStage('establish');
+      repeatCounterRef.current = 0;
+      setRepeatProgress(0);
+      setMacroAutoMode('musical-arc');
+      setPlaybackMode('macro');
+      setSelectedGenre(null);
+      ensurePlaying();
+    },
+    [allPatterns, ensurePlaying]
+  );
+
+  const handleAssignGenreToLetterIndex = useCallback(
+    (idx: number, genreId: GenreId) => {
+      const letters: ZoneLetter[] = ['A', 'B', 'C', 'D'];
+      const letter = letters[idx] ?? 'A';
+      const matching = allPatterns.filter((p) => p.genres.includes(genreId));
+      const pat =
+        matching.length > 0
+          ? matching[Math.floor(Math.random() * matching.length)]
+          : activePattern;
+      setZoneBank((prev) => ({
+        ...prev,
+        [letter]: { ...prev[letter], anchor: pat, live: pat },
+      }));
+      setPlaybackMode('macro');
+    },
+    [allPatterns, activePattern]
+  );
+
   const handleChangeTrack = (track: TrackId, period: number, phase: number) => {
     setActivePattern((prev) =>
       createPatternFromParams(
@@ -462,148 +678,6 @@ export const App: React.FC = () => {
     );
   };
 
-  const handleAssignPatternToZoneIndex = (zoneIndex: number, pattern: RhythmPattern) => {
-    setZones((prev) =>
-      prev.map((z, idx) =>
-        idx === zoneIndex
-          ? {
-              ...z,
-              assignment: {
-                type: 'pattern',
-                pattern,
-                label: `K${pattern.kick.period}/S${pattern.snare.period}/H${pattern.hat.period}${pattern.inhibitA.enabled ? `/-A${pattern.inhibitA.period}` : ''}`,
-              },
-            }
-          : z
-      )
-    );
-    setPlaybackMode('macro');
-  };
-
-  const handleAssignGenreToZoneIndex = (zoneIndex: number, genreId: GenreId) => {
-    const g = GENRE_BY_ID[genreId];
-    setZones((prev) =>
-      prev.map((z, idx) =>
-        idx === zoneIndex
-          ? {
-              ...z,
-              assignment: {
-                type: 'genre',
-                genreId,
-                label: g.nameJa,
-                patternIndex: 0,
-              },
-            }
-          : z
-      )
-    );
-    setPlaybackMode('macro');
-  };
-
-  // One-click: build adjacent 3-zone chain + turn on neighbor-walk auto-play + start!
-  const handleStartAdjacentAutoChain = useCallback(
-    (startGenre: GenreId, chainLength = 3) => {
-      setAutoPlayGenre(false);
-      const chain = buildAdjacentChain(startGenre, chainLength);
-      const newZones: ParentZone[] = chain.map((gid, idx) => {
-        const g = GENRE_BY_ID[gid];
-        return {
-          id: ZONE_IDS[idx],
-          name: `Zone ${ZONE_IDS[idx]}`,
-          length: DEFAULT_ZONE_LENGTHS[idx] ?? 8,
-          color: ZONE_COLORS[idx],
-          assignment: {
-            type: 'genre',
-            genreId: gid,
-            label: g.nameJa,
-            patternIndex: Math.floor(Math.random() * 12),
-          },
-        };
-      });
-      macroLoopCounterRef.current = 0;
-      setZones(newZones);
-      setMacroAutoMode('neighbor-walk');
-      setPlaybackMode('macro');
-      setSelectedGenre(null);
-      ensurePlaying();
-    },
-    [ensurePlaying]
-  );
-
-  // One-click: pair anchor genre with a clicked neighboring genre
-  const handlePairWithNeighbor = useCallback(
-    (baseGenre: GenreId, neighborGenre: GenreId) => {
-      setAutoPlayGenre(false);
-      const gA = GENRE_BY_ID[baseGenre];
-      const gB = GENRE_BY_ID[neighborGenre];
-      macroLoopCounterRef.current = 0;
-      setZones([
-        {
-          id: 'A',
-          name: 'Zone A',
-          length: 8,
-          color: ZONE_COLORS[0],
-          assignment: {
-            type: 'genre',
-            genreId: baseGenre,
-            label: gA.nameJa,
-            patternIndex: 0,
-          },
-        },
-        {
-          id: 'B',
-          name: 'Zone B',
-          length: 7,
-          color: ZONE_COLORS[1],
-          assignment: {
-            type: 'genre',
-            genreId: neighborGenre,
-            label: gB.nameJa,
-            patternIndex: 0,
-          },
-        },
-      ]);
-      setMacroAutoMode('drift');
-      setPlaybackMode('macro');
-      setSelectedGenre(null);
-      ensurePlaying();
-    },
-    [ensurePlaying]
-  );
-
-  const handleApplyParentPreset = useCallback(
-    (preset: ParentTurntablePreset) => {
-      setAutoPlayGenre(false);
-      macroLoopCounterRef.current = 0;
-      const newZones: ParentZone[] = preset.zones.map((item, idx) => {
-        const g = GENRE_BY_ID[item.genreId];
-        return {
-          id: ZONE_IDS[idx],
-          name: `Zone ${ZONE_IDS[idx]}`,
-          length: item.length,
-          color: ZONE_COLORS[idx],
-          assignment: {
-            type: 'genre',
-            genreId: item.genreId,
-            label: g.nameJa,
-            patternIndex: 0,
-          },
-        };
-      });
-      setZones(newZones);
-      setSwitchMode(preset.switchMode);
-      setMacroAutoMode(preset.autoMode);
-      setBpm(preset.bpm);
-      setPlaybackMode('macro');
-      setSelectedGenre(null);
-      if (maxN < 7 && preset.zones.some((z) => z.genreId === 'indian' || z.genreId === 'rite-of-spring')) {
-        setMaxN(7);
-      }
-      ensurePlaying();
-    },
-    [ensurePlaying, maxN]
-  );
-
   const handleConnectMidi = async () => {
     const res = await midiRef.current!.connect();
     setMidiStatus(res.status);
@@ -632,7 +706,7 @@ export const App: React.FC = () => {
     const stepsToExport = scope === 'macro' ? macroAnalysis.steps : singleSteps;
     const trackName =
       scope === 'macro'
-        ? `InhibitCycle_Macro_${switchMode}_LCM${macroAnalysis.macroLcm}`
+        ? `InhibitCycle_${formTemplateId.toUpperCase()}_${switchMode}_LCM${macroAnalysis.macroLcm}`
         : `InhibitCycle_${activePattern.id}`;
     const bytes = buildStandardMidiFile({
       steps: stepsToExport,
@@ -644,7 +718,7 @@ export const App: React.FC = () => {
     });
     const filename =
       scope === 'macro'
-        ? `inhibit-macro-${switchMode}-${macroAnalysis.macroLcm}st-${bpm}bpm.mid`
+        ? `inhibit-${formTemplateId}-${switchMode}-${macroAnalysis.macroLcm}st-${bpm}bpm.mid`
         : `inhibit-${activePattern.id}-${bpm}bpm.mid`;
     downloadMidiFile(bytes, filename);
   };
@@ -832,12 +906,14 @@ export const App: React.FC = () => {
             patterns={allPatterns}
             activePattern={displayedPattern}
             selectedGenre={selectedGenre}
-            zones={zones}
+            formTemplateId={formTemplateId}
+            zoneBank={zoneBank}
             playbackMode={playbackMode}
-            activeZoneId={currentStepSafe?.zoneId}
+            activeZoneLetter={activeZoneLetter}
+            mapPickTarget={mapPickTarget}
             showGenreClusters={showGenreClusters}
             onSelectPattern={handleSelectPattern}
-            onAssignPatternToZone={handleAssignPatternToZoneIndex}
+            onPickPatternForLetter={handlePickPatternForLetter}
           />
 
           <GenreClusterPanel
@@ -851,8 +927,8 @@ export const App: React.FC = () => {
             }}
             onAutoUpgradeN={(neededN) => setMaxN((prev) => Math.max(prev, neededN))}
             onToggleAutoPlay={() => setAutoPlayGenre((v) => !v)}
-            onStartAdjacentAutoChain={(gid) => handleStartAdjacentAutoChain(gid, 3)}
-            onAssignGenreToZone={handleAssignGenreToZoneIndex}
+            onStartAdjacentAutoChain={handleStartAdjacentFromGenre}
+            onAssignGenreToZone={handleAssignGenreToLetterIndex}
             onApplyRecommendedBpm={(targetBpm) => setBpm(targetBpm)}
           />
         </section>
@@ -877,111 +953,118 @@ export const App: React.FC = () => {
           <div className="cockpit-scroll">
             <TurntableVisualizer
               pattern={displayedPattern}
-              inhibitAStrength={inhibitAStrength}
+              inhibitAStrength={effectiveInhibitStrength}
               inhibitB={inhibitB}
+              accent={effectiveAccentConfig}
               currentStep={liveStep ?? activeSequenceSteps[0] ?? null}
               isPlaying={isPlaying}
             />
 
             {rightTab === 'turntable' ? (
               <>
-                {/* Parent Turntable placed prominently above Child Controls for instant auto-tour access */}
                 <ParentTurntablePanel
                   playbackMode={playbackMode}
                   onChangePlaybackMode={setPlaybackMode}
-                  zones={zones}
+                  formTemplateId={formTemplateId}
+                  onChangeFormTemplate={(id) => {
+                    setFormTemplateId(id);
+                    repeatCounterRef.current = 0;
+                    setRepeatProgress(0);
+                    setPlaybackMode('macro');
+                  }}
+                  zoneBank={zoneBank}
+                  unrolledSlots={unrolledSlots}
                   switchMode={switchMode}
                   onChangeSwitchMode={setSwitchMode}
                   macroAutoMode={macroAutoMode}
-                  onChangeMacroAutoMode={setMacroAutoMode}
-                  macroLoopsPerEvolve={macroLoopsPerEvolve}
-                  onChangeMacroLoopsPerEvolve={setMacroLoopsPerEvolve}
+                  onChangeMacroAutoMode={(mode) => {
+                    setMacroAutoMode(mode);
+                    repeatCounterRef.current = 0;
+                    setRepeatProgress(0);
+                  }}
+                  repeatsPerStage={repeatsPerStage}
+                  onChangeRepeatsPerStage={(n) => {
+                    setRepeatsPerStage(n);
+                    repeatCounterRef.current = 0;
+                    setRepeatProgress(0);
+                  }}
+                  repeatProgress={repeatProgress}
+                  arcStage={arcStage}
+                  onSelectArcStage={(stage) => {
+                    setArcStage(stage);
+                    repeatCounterRef.current = 0;
+                    setRepeatProgress(0);
+                    applyStageToBank(stage, formTemplateId);
+                    setPlaybackMode('macro');
+                  }}
+                  arcDynamicsSync={arcDynamicsSync}
+                  onToggleArcDynamicsSync={setArcDynamicsSync}
                   macroAnalysis={macroAnalysis}
                   currentStepIndex={currentStepIndex}
-                  allPatterns={allPatterns}
-                  activePattern={activePattern}
-                  selectedGenre={selectedGenre}
-                  onUpdateZoneLength={(zoneId, length) =>
-                    setZones((prev) =>
-                      prev.map((z) => (z.id === zoneId ? { ...z, length } : z))
-                    )
-                  }
-                  onAssignCurrentPattern={(zoneId) => {
-                    const idx = zones.findIndex((z) => z.id === zoneId);
-                    if (idx >= 0) handleAssignPatternToZoneIndex(idx, activePattern);
+                  mapPickTarget={mapPickTarget}
+                  onStartPickSequence={handleStartPickSequence}
+                  onPickSingleLetter={(letter) => {
+                    setIsSequentialPick(false);
+                    setMapPickTarget(letter);
                   }}
-                  onAssignSelectedGenre={(zoneId) => {
-                    if (!selectedGenre) return;
-                    const idx = zones.findIndex((z) => z.id === zoneId);
-                    if (idx >= 0) handleAssignGenreToZoneIndex(idx, selectedGenre);
-                  }}
-                  onAssignSpecificGenre={(zoneId, genreId) => {
-                    const idx = zones.findIndex((z) => z.id === zoneId);
-                    if (idx >= 0) handleAssignGenreToZoneIndex(idx, genreId);
-                  }}
-                  onStepZoneGenrePattern={(zoneId, delta) =>
-                    setZones((prev) =>
-                      prev.map((z) =>
-                        z.id === zoneId && z.assignment.type === 'genre'
-                          ? {
-                              ...z,
-                              assignment: {
-                                ...z.assignment,
-                                patternIndex: z.assignment.patternIndex + delta,
-                              },
-                            }
-                          : z
-                      )
-                    )
-                  }
-                  onAddZone={() => {
-                    if (zones.length >= 4) return;
-                    const nextIdx = zones.length;
-                    const nextId = ZONE_IDS[nextIdx];
-                    const lastZ = zones[zones.length - 1];
-                    const lastGenre: GenreId =
-                      lastZ.assignment.type === 'genre'
-                        ? lastZ.assignment.genreId
-                        : lastZ.assignment.pattern.primaryGenre;
-                    const existing = zones.map((z) =>
-                      z.assignment.type === 'genre'
-                        ? z.assignment.genreId
-                        : z.assignment.pattern.primaryGenre
-                    );
-                    const nextGenre = pickNextAdjacentGenre(lastGenre, existing);
-                    const gDef = GENRE_BY_ID[nextGenre];
-
-                    setZones((prev) => [
+                  onAutoPickMusicalAnchors={handleAutoPickMusicalAnchors}
+                  onUpdateSlotLength={(letter, length) =>
+                    setZoneBank((prev) => ({
                       ...prev,
-                      {
-                        id: nextId,
-                        name: `Zone ${nextId}`,
-                        length: DEFAULT_ZONE_LENGTHS[nextIdx] ?? 6,
-                        color: ZONE_COLORS[nextIdx],
-                        assignment: {
-                          type: 'genre',
-                          genreId: nextGenre,
-                          label: gDef.nameJa,
-                          patternIndex: 0,
-                        },
+                      [letter]: { ...prev[letter], length },
+                    }))
+                  }
+                  onAssignActiveToLetter={(letter) => {
+                    setZoneBank((prev) => ({
+                      ...prev,
+                      [letter]: {
+                        ...prev[letter],
+                        anchor: activePattern,
+                        live: activePattern,
                       },
-                    ]);
+                    }));
+                    setPlaybackMode('macro');
                   }}
-                  onRemoveZone={(zoneId) =>
-                    setZones((prev) => prev.filter((z) => z.id !== zoneId))
-                  }
-                  onStartAdjacentAutoChain={handleStartAdjacentAutoChain}
-                  onPairWithNeighbor={handlePairWithNeighbor}
-                  onApplyPreset={handleApplyParentPreset}
-                  onEvolveNow={() =>
-                    evolveParentZones(macroAutoMode === 'off' ? 'drift' : macroAutoMode)
-                  }
+                  onSwapLetterAdjacent={(letter) => {
+                    setZoneBank((prev) => {
+                      const slot = prev[letter];
+                      const nextPat = pickMusicalAdjacentNeighbor(
+                        slot.anchor,
+                        slot.live,
+                        allPatterns,
+                        arcStage === 'establish' ? 'tension' : arcStage,
+                        0.22
+                      );
+                      return {
+                        ...prev,
+                        [letter]: { ...slot, live: nextPat },
+                      };
+                    });
+                    setPlaybackMode('macro');
+                  }}
+                  onResetAllToAnchors={() => {
+                    setArcStage('establish');
+                    repeatCounterRef.current = 0;
+                    setRepeatProgress(0);
+                    applyStageToBank('establish', formTemplateId);
+                  }}
+                  onAdvanceStageNow={() => {
+                    repeatCounterRef.current = 0;
+                    setRepeatProgress(0);
+                    advanceMusicalArc(
+                      macroAutoMode === 'off' ? 'musical-arc' : macroAutoMode,
+                      arcStage,
+                      formTemplateId
+                    );
+                    setPlaybackMode('macro');
+                  }}
                 />
 
                 <ChildTurntableControls
                   pattern={activePattern}
                   inhibitAStrength={inhibitAStrength}
                   inhibitB={inhibitB}
+                  accent={effectiveAccentConfig}
                   trackMutes={trackMutes}
                   onChangeTrack={handleChangeTrack}
                   onToggleTrackMute={(tr) =>
@@ -991,6 +1074,9 @@ export const App: React.FC = () => {
                   onChangeInhibitAStrength={handleChangeInhibitAStrength}
                   onChangeInhibitB={(patch) =>
                     setInhibitB((prev) => ({ ...prev, ...patch }))
+                  }
+                  onChangeAccent={(patch) =>
+                    setAccentConfig((prev) => ({ ...prev, ...patch }))
                   }
                 />
               </>
@@ -1030,6 +1116,7 @@ export const App: React.FC = () => {
         isPlaying={isPlaying}
         playbackMode={playbackMode}
         showInhibitB={inhibitB.enabled}
+        showAccent={effectiveAccentConfig.enabled}
         truncated={playbackMode === 'macro' && macroAnalysis.truncatedForDisplay}
         totalMacroLcm={macroAnalysis.macroLcm}
         onJumpToStep={handleJumpToStep}

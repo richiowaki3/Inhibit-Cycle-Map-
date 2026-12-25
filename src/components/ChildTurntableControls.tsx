@@ -1,17 +1,25 @@
 import React from 'react';
-import { Volume2, VolumeX, Sliders, ShieldBan } from 'lucide-react';
-import type { LiveInhibitConfig, RhythmPattern, TrackId } from '../types/rhythm';
+import { Volume2, VolumeX, Sliders, ShieldBan, Star, Sparkles } from 'lucide-react';
+import type {
+  AccentConfig,
+  LiveInhibitConfig,
+  RhythmPattern,
+  TrackId,
+} from '../types/rhythm';
+import { findBestNonCollidingAccentPhase } from '../math/formTemplates';
 
 interface ChildTurntableControlsProps {
   pattern: RhythmPattern;
   inhibitAStrength: number;
   inhibitB: LiveInhibitConfig;
+  accent: AccentConfig;
   trackMutes: Record<TrackId, boolean>;
   onChangeTrack: (track: TrackId, period: number, phase: number) => void;
   onToggleTrackMute: (track: TrackId) => void;
   onChangeInhibitA: (enabled: boolean, period: number, phase: number) => void;
   onChangeInhibitAStrength: (strength: number) => void;
   onChangeInhibitB: (patch: Partial<LiveInhibitConfig>) => void;
+  onChangeAccent: (patch: Partial<AccentConfig>) => void;
 }
 
 const TRACK_META: { id: TrackId; label: string; color: string }[] = [
@@ -24,12 +32,14 @@ export const ChildTurntableControls: React.FC<ChildTurntableControlsProps> = ({
   pattern,
   inhibitAStrength,
   inhibitB,
+  accent,
   trackMutes,
   onChangeTrack,
   onToggleTrackMute,
   onChangeInhibitA,
   onChangeInhibitAStrength,
   onChangeInhibitB,
+  onChangeAccent,
 }) => {
   const strengthLabel =
     inhibitAStrength === 0
@@ -38,12 +48,18 @@ export const ChildTurntableControls: React.FC<ChildTurntableControlsProps> = ({
         ? '完全消音 (100%)'
         : `ゴースト減衰 (${inhibitAStrength}%)`;
 
+  const bestAccPhase = findBestNonCollidingAccentPhase(
+    accent.period,
+    accent.phase,
+    pattern.inhibitA
+  );
+
   return (
     <div className="panel-section child-controls-panel">
       <div className="section-header">
         <div className="section-title-group">
           <Sliders size={15} className="text-cyan" />
-          <h3>子ターンテーブル制御（＋3 / −A / −B）</h3>
+          <h3>子ターンテーブル制御（＋3 / −A / ★Acc / −B）</h3>
         </div>
         <span className="mono badge-cyan">LCM: {pattern.lcm} steps</span>
       </div>
@@ -167,6 +183,91 @@ export const ChildTurntableControls: React.FC<ChildTurntableControlsProps> = ({
             />
           </label>
         </div>
+      </div>
+
+      {/* ★ Accent Child Turntable (Non-colliding with Rest/Inhibit!) */}
+      <div className="accent-card">
+        <div className="inhibit-card-head">
+          <label className="toggle-inline text-gold">
+            <input
+              type="checkbox"
+              checked={accent.enabled}
+              onChange={(e) => onChangeAccent({ enabled: e.target.checked })}
+            />
+            <Star size={13} />
+            <strong>★ アクセント子テーブル（休符非衝突）</strong>
+          </label>
+          <span className="mono badge-gold">
+            {accent.enabled ? '休符排他 ON' : 'OFF'}
+          </span>
+        </div>
+
+        <div className="inhibit-sliders-row accent-sliders">
+          <label className="ctrl-slider">
+            <span className="mono">周期 p={accent.period}</span>
+            <input
+              type="range"
+              min={2}
+              max={16}
+              disabled={!accent.enabled}
+              value={accent.period}
+              onChange={(e) => {
+                const newP = Number(e.target.value);
+                const nextPhase = accent.autoAvoidRest
+                  ? findBestNonCollidingAccentPhase(newP, accent.phase % newP, pattern.inhibitA).phase
+                  : accent.phase % newP;
+                onChangeAccent({ period: newP, phase: nextPhase });
+              }}
+            />
+          </label>
+
+          <label className="ctrl-slider">
+            <span className="mono">位相 φ={accent.phase}</span>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, accent.period - 1)}
+              disabled={!accent.enabled}
+              value={Math.min(accent.phase, Math.max(0, accent.period - 1))}
+              onChange={(e) => onChangeAccent({ phase: Number(e.target.value) })}
+            />
+          </label>
+
+          <label className="ctrl-slider">
+            <span className="mono">強弱差 {accent.strength}%</span>
+            <input
+              type="range"
+              min={15}
+              max={100}
+              step={5}
+              disabled={!accent.enabled}
+              value={accent.strength}
+              onChange={(e) => onChangeAccent({ strength: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+
+        {accent.enabled && (
+          <div className="accent-guard-row">
+            <label className="toggle-inline-xs muted">
+              <input
+                type="checkbox"
+                checked={accent.autoAvoidRest}
+                onChange={(e) => onChangeAccent({ autoAvoidRest: e.target.checked })}
+              />
+              <span>−A とぶつからない位相を自動選択（衝突ステップは常に休符優先で排他）</span>
+            </label>
+            {bestAccPhase.phase !== accent.phase && (
+              <button
+                className="btn-xs"
+                onClick={() => onChangeAccent({ phase: bestAccPhase.phase })}
+                title="−A 休符との重なりが最小になる位相へ調整"
+              >
+                <Sparkles size={10} /> 非衝突 φ{bestAccPhase.phase}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Optional −B Break Turntable (Real-time only, excluded from map enumeration) */}

@@ -1,10 +1,16 @@
 import React from 'react';
-import type { EvaluatedStep, LiveInhibitConfig, RhythmPattern } from '../types/rhythm';
+import type {
+  AccentConfig,
+  EvaluatedStep,
+  LiveInhibitConfig,
+  RhythmPattern,
+} from '../types/rhythm';
 
 interface TurntableVisualizerProps {
   pattern: RhythmPattern;
   inhibitAStrength: number;
   inhibitB: LiveInhibitConfig;
+  accent: AccentConfig;
   currentStep: EvaluatedStep | null;
   isPlaying: boolean;
 }
@@ -19,6 +25,7 @@ interface DialConfig {
   color: string;
   active: boolean;
   inhibited?: boolean;
+  accented?: boolean;
   disabled?: boolean;
 }
 
@@ -26,6 +33,7 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
   pattern,
   inhibitAStrength,
   inhibitB,
+  accent,
   currentStep,
   isPlaying,
 }) => {
@@ -35,7 +43,11 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
     hat: 0,
     inhibitA: 0,
     inhibitB: 0,
+    accent: 0,
   };
+
+  const isTrackFiring = (status?: string) =>
+    status === 'accent' || status === 'hit' || status === 'ghost';
 
   const dials: DialConfig[] = [
     {
@@ -46,8 +58,9 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
       phase: pattern.kick.phase,
       angle: angles.kick,
       color: '#22d3ee',
-      active: isPlaying && (currentStep?.tracks.kick.status === 'hit' || currentStep?.tracks.kick.status === 'ghost'),
+      active: isPlaying && isTrackFiring(currentStep?.tracks.kick.status),
       inhibited: isPlaying && currentStep?.tracks.kick.inhibited,
+      accented: isPlaying && currentStep?.tracks.kick.accented,
     },
     {
       id: 'snare',
@@ -57,8 +70,9 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
       phase: pattern.snare.phase,
       angle: angles.snare,
       color: '#f59e0b',
-      active: isPlaying && (currentStep?.tracks.snare.status === 'hit' || currentStep?.tracks.snare.status === 'ghost'),
+      active: isPlaying && isTrackFiring(currentStep?.tracks.snare.status),
       inhibited: isPlaying && currentStep?.tracks.snare.inhibited,
+      accented: isPlaying && currentStep?.tracks.snare.accented,
     },
     {
       id: 'hat',
@@ -68,8 +82,9 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
       phase: pattern.hat.phase,
       angle: angles.hat,
       color: '#a78bfa',
-      active: isPlaying && (currentStep?.tracks.hat.status === 'hit' || currentStep?.tracks.hat.status === 'ghost'),
+      active: isPlaying && isTrackFiring(currentStep?.tracks.hat.status),
       inhibited: isPlaying && currentStep?.tracks.hat.inhibited,
+      accented: isPlaying && currentStep?.tracks.hat.accented,
     },
     {
       id: 'inhA',
@@ -83,6 +98,20 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
       color: '#f43f5e',
       active: isPlaying && Boolean(currentStep?.inhibitAHit),
       disabled: !pattern.inhibitA.enabled,
+    },
+    {
+      id: 'accent',
+      label: '★ Accent',
+      sublabel: accent.enabled
+        ? `p${accent.period} φ${accent.phase} (${accent.strength}%)`
+        : 'OFF',
+      period: accent.period,
+      phase: accent.phase,
+      angle: angles.accent,
+      color: '#facc15',
+      active: isPlaying && Boolean(currentStep?.accentHit),
+      inhibited: isPlaying && Boolean(currentStep?.accentSuppressedByRest),
+      disabled: !accent.enabled,
     },
   ];
 
@@ -102,11 +131,11 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
   return (
     <div className="turntable-dial-grid">
       {dials.map((d) => {
-        const size = 84;
+        const size = 76;
         const cx = size / 2;
         const cy = size / 2;
-        const r = 30;
-        const ticks = Math.min(24, Math.max(1, d.period));
+        const r = 26;
+        const ticks = Math.min(20, Math.max(1, d.period));
         const needleRad = d.angle * Math.PI * 2 - Math.PI / 2;
         const nx = cx + Math.cos(needleRad) * (r - 2);
         const ny = cy + Math.sin(needleRad) * (r - 2);
@@ -119,16 +148,21 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
         return (
           <div
             key={d.id}
-            className={`turntable-dial-card ${d.active ? 'is-firing' : ''} ${d.inhibited ? 'is-inhibited' : ''} ${d.disabled ? 'is-disabled' : ''}`}
+            className={`turntable-dial-card ${d.active ? 'is-firing' : ''} ${d.inhibited ? 'is-inhibited' : ''} ${d.accented ? 'is-accented' : ''} ${d.disabled ? 'is-disabled' : ''}`}
             style={{ '--dial-color': d.color } as React.CSSProperties}
           >
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-              {/* Vinyl platter grooves */}
               <circle cx={cx} cy={cy} r={r + 5} fill="#0a0e17" stroke="rgba(148,163,184,0.18)" strokeWidth="1" />
-              <circle cx={cx} cy={cy} r={r} fill="none" stroke={d.active ? d.color : 'rgba(148,163,184,0.28)'} strokeWidth={d.active ? 2 : 1.2} />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill="none"
+                stroke={d.accented ? '#facc15' : d.active ? d.color : 'rgba(148,163,184,0.28)'}
+                strokeWidth={d.accented ? 2.4 : d.active ? 2 : 1.2}
+              />
               <circle cx={cx} cy={cy} r={r * 0.55} fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="1" strokeDasharray="2 3" />
 
-              {/* Step division ticks */}
               {Array.from({ length: ticks }).map((_, idx) => {
                 const a = (idx / ticks) * Math.PI * 2 - Math.PI / 2;
                 const x1 = cx + Math.cos(a) * (r - 4);
@@ -148,19 +182,10 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
                 );
               })}
 
-              {/* Trigger peg at phase position */}
               {!d.disabled && (
-                <circle
-                  cx={tx}
-                  cy={ty}
-                  r={4.2}
-                  fill={d.color}
-                  stroke="#080b11"
-                  strokeWidth="1.5"
-                />
+                <circle cx={tx} cy={ty} r={3.8} fill={d.color} stroke="#080b11" strokeWidth="1.4" />
               )}
 
-              {/* Rotating needle */}
               {!d.disabled && (
                 <>
                   <line
@@ -168,19 +193,18 @@ export const TurntableVisualizer: React.FC<TurntableVisualizerProps> = ({
                     y1={cy}
                     x2={nx}
                     y2={ny}
-                    stroke={d.inhibited ? '#f43f5e' : d.color}
-                    strokeWidth="2.2"
+                    stroke={d.inhibited ? '#f43f5e' : d.accented ? '#facc15' : d.color}
+                    strokeWidth="2.1"
                     strokeLinecap="round"
                   />
-                  <circle cx={cx} cy={cy} r={4} fill={d.active ? '#ffffff' : d.color} />
+                  <circle cx={cx} cy={cy} r={3.6} fill={d.active ? '#ffffff' : d.color} />
                 </>
               )}
 
-              {/* Center inhibit X flash */}
               {d.inhibited && (
-                <g stroke="#f43f5e" strokeWidth="2.2">
-                  <line x1={cx - 8} y1={cy - 8} x2={cx + 8} y2={cy + 8} />
-                  <line x1={cx + 8} y1={cy - 8} x2={cx - 8} y2={cy + 8} />
+                <g stroke="#f43f5e" strokeWidth="2">
+                  <line x1={cx - 7} y1={cy - 7} x2={cx + 7} y2={cy + 7} />
+                  <line x1={cx + 7} y1={cy - 7} x2={cx - 7} y2={cy + 7} />
                 </g>
               )}
             </svg>

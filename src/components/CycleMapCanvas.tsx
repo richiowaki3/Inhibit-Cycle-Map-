@@ -1,23 +1,32 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { GenreId, ParentZone, PlaybackMode, RhythmPattern } from '../types/rhythm';
+import type {
+  FormTemplateId,
+  GenreId,
+  PlaybackMode,
+  RhythmPattern,
+  ZoneBank,
+  ZoneLetter,
+} from '../types/rhythm';
 import {
   computeConvexHull,
   GENRE_BY_ID,
   GENRE_DEFINITIONS,
   getAdjacentGenres,
 } from '../math/genreClusters';
-import { resolveZonePattern } from '../math/parentCycle';
+import { FORM_TEMPLATE_BY_ID } from '../math/formTemplates';
 
 interface CycleMapCanvasProps {
   patterns: RhythmPattern[];
   activePattern: RhythmPattern;
   selectedGenre: GenreId | null;
-  zones: ParentZone[];
+  formTemplateId: FormTemplateId;
+  zoneBank: ZoneBank;
   playbackMode: PlaybackMode;
-  activeZoneId?: string;
+  activeZoneLetter?: ZoneLetter;
+  mapPickTarget: ZoneLetter | null;
   showGenreClusters: boolean;
   onSelectPattern: (pattern: RhythmPattern) => void;
-  onAssignPatternToZone: (zoneIndex: number, pattern: RhythmPattern) => void;
+  onPickPatternForLetter: (letter: ZoneLetter, pattern: RhythmPattern) => void;
 }
 
 const PAD = { left: 46, right: 20, top: 22, bottom: 38 };
@@ -27,12 +36,14 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
   patterns,
   activePattern,
   selectedGenre,
-  zones,
+  formTemplateId,
+  zoneBank,
   playbackMode,
-  activeZoneId,
+  activeZoneLetter,
+  mapPickTarget,
   showGenreClusters,
   onSelectPattern,
-  onAssignPatternToZone,
+  onPickPatternForLetter,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -44,7 +55,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     screenY: number;
   } | null>(null);
 
-  // Build spatial hash for O(1) hover hit-testing even at 9,000+ points (N=7)
   const spatialGrid = useMemo(() => {
     const grid = new Map<number, RhythmPattern[]>();
     for (const p of patterns) {
@@ -58,7 +68,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     return grid;
   }, [patterns]);
 
-  // Precompute convex hulls per genre
   const genreHulls = useMemo(() => {
     const map = new Map<GenreId, { x: number; y: number }[]>();
     for (const g of GENRE_DEFINITIONS) {
@@ -74,7 +83,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     return map;
   }, [patterns]);
 
-  // Observe container resize
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -94,8 +102,7 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
   const toCanvasY = (ny: number, h: number) =>
     h - PAD.bottom - ny * (h - PAD.top - PAD.bottom);
 
-  // Layer 1: Offscreen static cache (background + grid + 12 hulls + all GCD=1 points)
-  // Rebuilt only when map data, size, or selectedGenre changes -> 0.2ms hover/playback redraw!
+  // Layer 1: Offscreen static cache (background + 12 hulls + 8,859 points)
   useEffect(() => {
     const dpr = window.devicePixelRatio || 1;
     const { width, height } = size;
@@ -112,7 +119,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // 1. Background
     const bgGrad = ctx.createRadialGradient(
       width * 0.5,
       height * 0.45,
@@ -129,7 +135,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     const plotW = width - PAD.left - PAD.right;
     const plotH = height - PAD.top - PAD.bottom;
 
-    // 2. Coordinate Grid
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
@@ -150,7 +155,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
     ctx.strokeRect(PAD.left, PAD.top, plotW, plotH);
 
-    // 3. Genre Cluster Overlays
     if (showGenreClusters) {
       const adjacentToSelected = selectedGenre
         ? new Set(getAdjacentGenres(selectedGenre, 3).map((g) => g.id))
@@ -235,7 +239,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
       }
     }
 
-    // 4. All Enumerated Pattern Points
     const pointRadius =
       patterns.length > 5000 ? 1.65 : patterns.length > 2000 ? 2.1 : patterns.length > 500 ? 2.8 : 4.2;
 
@@ -255,7 +258,6 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     }
     ctx.globalAlpha = 1;
 
-    // 5. Axis Labels
     ctx.fillStyle = '#94a3b8';
     ctx.font = '500 10px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
@@ -272,13 +274,13 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('Y: 休符「間」・シンコペーション密度 →', 0, 0);
+    ctx.fillText('Y: 休符「間」・シンコペーション密度 (下=盛上 / 上=引き) →', 0, 0);
     ctx.restore();
 
     ctx.restore();
   }, [size, patterns, selectedGenre, showGenreClusters, genreHulls]);
 
-  // Layer 2: Fast dynamic overlay (static cache blit + Zone route arrows + active reticle + hover)
+  // Layer 2: Dynamic overlay (Form route arrows + Anchor/Live tethers + active reticle + hover)
   useEffect(() => {
     const canvas = canvasRef.current;
     const staticLayer = staticLayerRef.current;
@@ -298,61 +300,95 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     ctx.drawImage(staticLayer, 0, 0);
     ctx.scale(dpr, dpr);
 
-    // Resolve Zone positions on map
-    const zoneCoords = zones.map((zone) => {
-      const zp = resolveZonePattern(zone, patterns, activePattern);
-      return {
-        zone,
-        x: toCanvasX(zp.features.x, width),
-        y: toCanvasY(zp.features.y, height),
-      };
-    });
+    const tpl = FORM_TEMPLATE_BY_ID[formTemplateId];
+    const usedLetters = tpl.requiredLetters;
 
-    // Draw directional route connectors (A -> B -> C -> A) between Parent Zones
-    if (zoneCoords.length >= 2) {
+    // 1. Draw Form Template sequence transitions (e.g. A->B->C->B->A)
+    const seq = tpl.sequence;
+    const drawnPairs = new Set<string>();
+    for (let i = 0; i < seq.length; i++) {
+      const fromL = seq[i];
+      const toL = seq[(i + 1) % seq.length];
+      if (fromL === toL) continue;
+      const pairKey = `${fromL}->${toL}`;
+      if (drawnPairs.has(pairKey)) continue;
+      drawnPairs.add(pairKey);
+
+      const fromSlot = zoneBank[fromL];
+      const toSlot = zoneBank[toL];
+      const x1 = toCanvasX(fromSlot.live.features.x, width);
+      const y1 = toCanvasY(fromSlot.live.features.y, height);
+      const x2 = toCanvasX(toSlot.live.features.x, width);
+      const y2 = toCanvasY(toSlot.live.features.y, height);
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 14) continue;
+
+      const isActiveLeg = playbackMode === 'macro' && activeZoneLetter === fromL;
       ctx.save();
-      for (let i = 0; i < zoneCoords.length; i++) {
-        const from = zoneCoords[i];
-        const to = zoneCoords[(i + 1) % zoneCoords.length];
-        const dx = to.x - from.x;
-        const dy = to.y - from.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 14) continue;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = isActiveLeg ? fromSlot.color : 'rgba(226, 232, 240, 0.3)';
+      ctx.lineWidth = isActiveLeg ? 2.4 : 1.3;
+      ctx.setLineDash(playbackMode === 'macro' ? [6, 4] : [3, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-        const isActiveLeg = playbackMode === 'macro' && activeZoneId === from.zone.id;
-        ctx.beginPath();
-        ctx.moveTo(from.x, from.y);
-        ctx.lineTo(to.x, to.y);
-        ctx.strokeStyle = isActiveLeg ? from.zone.color : 'rgba(226, 232, 240, 0.32)';
-        ctx.lineWidth = isActiveLeg ? 2.6 : 1.4;
-        ctx.setLineDash(playbackMode === 'macro' ? [6, 4] : [3, 5]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Midpoint arrowhead
-        const mx = (from.x + to.x) / 2;
-        const my = (from.y + to.y) / 2;
-        const ang = Math.atan2(dy, dx);
-        const head = 6.5;
-        ctx.beginPath();
-        ctx.moveTo(mx + Math.cos(ang) * head, my + Math.sin(ang) * head);
-        ctx.lineTo(mx + Math.cos(ang + 2.45) * head, my + Math.sin(ang + 2.45) * head);
-        ctx.lineTo(mx + Math.cos(ang - 2.45) * head, my + Math.sin(ang - 2.45) * head);
-        ctx.closePath();
-        ctx.fillStyle = isActiveLeg ? from.zone.color : 'rgba(226, 232, 240, 0.55)';
-        ctx.fill();
-      }
+      // Arrowhead near 58% of leg
+      const mx = x1 + dx * 0.58;
+      const my = y1 + dy * 0.58;
+      const ang = Math.atan2(dy, dx);
+      const head = 6;
+      ctx.beginPath();
+      ctx.moveTo(mx + Math.cos(ang) * head, my + Math.sin(ang) * head);
+      ctx.lineTo(mx + Math.cos(ang + 2.45) * head, my + Math.sin(ang + 2.45) * head);
+      ctx.lineTo(mx + Math.cos(ang - 2.45) * head, my + Math.sin(ang - 2.45) * head);
+      ctx.closePath();
+      ctx.fillStyle = isActiveLeg ? fromSlot.color : 'rgba(226, 232, 240, 0.52)';
+      ctx.fill();
       ctx.restore();
     }
 
-    // Draw Zone Badges (A, B, C, D)
-    zoneCoords.forEach(({ zone, x, y }) => {
-      const isCurrentZone = playbackMode === 'macro' && activeZoneId === zone.id;
+    // 2. Draw Anchor ghost rings + tether to Live adjacent points + Live Letter Badges
+    for (const letter of usedLetters) {
+      const slot = zoneBank[letter];
+      const ax = toCanvasX(slot.anchor.features.x, width);
+      const ay = toCanvasY(slot.anchor.features.y, height);
+      const lx = toCanvasX(slot.live.features.x, width);
+      const ly = toCanvasY(slot.live.features.y, height);
+      const isMoved = slot.anchor.id !== slot.live.id;
+
       ctx.save();
-      if (isCurrentZone) {
+      if (isMoved) {
+        // Tether line from Anchor to Live Adjacent Neighbor
         ctx.beginPath();
-        ctx.arc(x, y, 16, 0, Math.PI * 2);
-        ctx.strokeStyle = zone.color;
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(lx, ly);
+        ctx.strokeStyle = slot.color;
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = 0.7;
+        ctx.stroke();
+
+        // Hollow anchor ring
+        ctx.beginPath();
+        ctx.arc(ax, ay, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#080b11';
+        ctx.fill();
+        ctx.strokeStyle = slot.color;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([2, 2]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      }
+
+      const isCurrent = playbackMode === 'macro' && activeZoneLetter === letter;
+      if (isCurrent) {
+        ctx.beginPath();
+        ctx.arc(lx, ly, 16, 0, Math.PI * 2);
+        ctx.strokeStyle = slot.color;
         ctx.lineWidth = 2;
         ctx.globalAlpha = 0.65;
         ctx.stroke();
@@ -360,57 +396,57 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
       }
 
       ctx.beginPath();
-      ctx.arc(x, y, 10.5, 0, Math.PI * 2);
-      ctx.fillStyle = isCurrentZone ? zone.color : '#080b11';
+      ctx.arc(lx, ly, 10.5, 0, Math.PI * 2);
+      ctx.fillStyle = isCurrent ? slot.color : '#080b11';
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = isCurrentZone ? '#ffffff' : zone.color;
+      ctx.strokeStyle = isCurrent ? '#ffffff' : slot.color;
       ctx.stroke();
 
       ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillStyle = isCurrentZone ? '#080b11' : zone.color;
+      ctx.fillStyle = isCurrent ? '#080b11' : slot.color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(zone.id, x, y + 0.5);
+      ctx.fillText(letter, lx, ly + 0.5);
       ctx.restore();
-    });
+    }
 
-    // Hovered Point Highlight
+    // 3. Hovered Point Highlight
     if (hovered) {
       const hx = toCanvasX(hovered.pattern.features.x, width);
       const hy = toCanvasY(hovered.pattern.features.y, height);
       ctx.save();
       ctx.beginPath();
       ctx.arc(hx, hy, 7.5, 0, Math.PI * 2);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = mapPickTarget ? zoneBank[mapPickTarget].color : '#ffffff';
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Active Playing Pattern Reticle
-    const ax = toCanvasX(activePattern.features.x, width);
-    const ay = toCanvasY(activePattern.features.y, height);
+    // 4. Active Playing Pattern Reticle
+    const rx = toCanvasX(activePattern.features.x, width);
+    const ry = toCanvasY(activePattern.features.y, height);
     ctx.save();
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.24)';
     ctx.setLineDash([3, 4]);
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(ax, PAD.top);
-    ctx.lineTo(ax, height - PAD.bottom);
-    ctx.moveTo(PAD.left, ay);
-    ctx.lineTo(width - PAD.right, ay);
+    ctx.moveTo(rx, PAD.top);
+    ctx.lineTo(rx, height - PAD.bottom);
+    ctx.moveTo(PAD.left, ry);
+    ctx.lineTo(width - PAD.right, ry);
     ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.beginPath();
-    ctx.arc(ax, ay, 11, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 11, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(ax, ay, 4.8, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 4.8, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.strokeStyle = '#22d3ee';
@@ -419,13 +455,24 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     ctx.restore();
 
     ctx.restore();
-  }, [size, patterns, activePattern, selectedGenre, showGenreClusters, zones, playbackMode, activeZoneId, hovered]);
+  }, [
+    size,
+    patterns,
+    activePattern,
+    selectedGenre,
+    showGenreClusters,
+    formTemplateId,
+    zoneBank,
+    playbackMode,
+    activeZoneLetter,
+    mapPickTarget,
+    hovered,
+  ]);
 
-  const findNearestPattern = (clientX: number, clientY: number): {
-    pattern: RhythmPattern;
-    screenX: number;
-    screenY: number;
-  } | null => {
+  const findNearestPattern = (
+    clientX: number,
+    clientY: number
+  ): { pattern: RhythmPattern; screenX: number; screenY: number } | null => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
@@ -465,11 +512,7 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
     }
 
     if (!best) return null;
-    return {
-      pattern: best,
-      screenX: mx,
-      screenY: my,
-    };
+    return { pattern: best, screenX: mx, screenY: my };
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -479,10 +522,14 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const hit = findNearestPattern(e.clientX, e.clientY);
     if (!hit) return;
+    if (mapPickTarget) {
+      onPickPatternForLetter(mapPickTarget, hit.pattern);
+      return;
+    }
     if (e.shiftKey) {
-      onAssignPatternToZone(1, hit.pattern);
+      onPickPatternForLetter('B', hit.pattern);
     } else if (e.altKey) {
-      onAssignPatternToZone(0, hit.pattern);
+      onPickPatternForLetter('A', hit.pattern);
     } else {
       onSelectPattern(hit.pattern);
     }
@@ -490,14 +537,28 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
 
   return (
     <div ref={containerRef} className="map-canvas-wrap">
+      {mapPickTarget && (
+        <div
+          className="map-pick-banner"
+          style={{ borderColor: zoneBank[mapPickTarget].color }}
+        >
+          マップ上の点をクリックして{' '}
+          <strong style={{ color: zoneBank[mapPickTarget].color }}>
+            アンカー {mapPickTarget}
+          </strong>{' '}
+          を配置してください
+        </div>
+      )}
+
       <canvas
         ref={canvasRef}
         style={{ width: size.width, height: size.height }}
-        className="map-canvas"
+        className={`map-canvas ${mapPickTarget ? 'is-picking' : ''}`}
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHovered(null)}
         onClick={handleClick}
       />
+
       {hovered && (
         <div
           className="map-tooltip"
@@ -521,7 +582,7 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
           <div className="map-tooltip-metrics mono">
             <span>LCM: {hovered.pattern.lcm}</span>
             <span>Inh: {Math.round(hovered.pattern.features.inhibitRate * 100)}%</span>
-            <span>Sync: {Math.round(hovered.pattern.features.syncopation * 100)}%</span>
+            <span>密度: {Math.round(hovered.pattern.features.density * 100)}%</span>
           </div>
           <div className="map-tooltip-genres">
             {hovered.pattern.genres.map((gid) => {
@@ -533,7 +594,11 @@ export const CycleMapCanvas: React.FC<CycleMapCanvasProps> = ({
               );
             })}
           </div>
-          <div className="map-tooltip-hint">Click: 試聴 / Alt+Click: Zone A / Shift+Click: Zone B</div>
+          <div className="map-tooltip-hint">
+            {mapPickTarget
+              ? `Click: アンカー ${mapPickTarget} にセット`
+              : 'Click: 試聴 / Alt+Click: A / Shift+Click: B'}
+          </div>
         </div>
       )}
     </div>

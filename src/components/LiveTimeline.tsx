@@ -7,6 +7,7 @@ interface LiveTimelineProps {
   isPlaying: boolean;
   playbackMode: PlaybackMode;
   showInhibitB: boolean;
+  showAccent: boolean;
   truncated?: boolean;
   totalMacroLcm?: number;
   onJumpToStep: (stepIndex: number) => void;
@@ -24,6 +25,7 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
   isPlaying,
   playbackMode,
   showInhibitB,
+  showAccent,
   truncated,
   totalMacroLcm,
   onJumpToStep,
@@ -31,7 +33,6 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const activeStep = steps.length > 0 ? currentStepIndex % steps.length : 0;
 
-  // Auto-keep active step in view for long timelines
   useEffect(() => {
     const container = scrollRef.current;
     if (!container || !isPlaying || steps.length <= 32) return;
@@ -61,20 +62,20 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
                 color: steps[activeStep].zoneColor,
               }}
             >
-              Zone {steps[activeStep].zoneId}
+              Slot {(steps[activeStep].zoneSlotIndex ?? 0) + 1}: {steps[activeStep].zoneId}
             </span>
           )}
         </div>
         <div className="timeline-legend mono">
+          <span><strong className="text-gold">★</strong> アクセント</span>
           <span><strong className="text-cyan">●</strong> 発音</span>
-          <span><strong className="text-amber">g</strong> ゴースト減衰</span>
+          <span><strong className="text-amber">g</strong> ゴースト</span>
           <span><strong className="text-rose">×</strong> 休符消音</span>
-          <span className="muted">（ステップをクリックしてジャンプ）</span>
+          <span className="muted">（クリックでジャンプ）</span>
         </div>
       </div>
 
       <div className="timeline-grid-outer">
-        {/* Fixed row labels */}
         <div className="timeline-labels">
           <div className="tl-label-cell tl-head-cell mono">STEP</div>
           {TRACK_ROWS.map((tr) => (
@@ -87,12 +88,14 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
             </div>
           ))}
           <div className="tl-label-cell mono text-rose">−A Inh</div>
+          {showAccent && (
+            <div className="tl-label-cell mono text-gold">★ Acc</div>
+          )}
           {showInhibitB && (
             <div className="tl-label-cell mono text-rose-soft">−B Brk</div>
           )}
         </div>
 
-        {/* Scrollable step columns */}
         <div ref={scrollRef} className="timeline-scroll">
           <div
             className="timeline-columns"
@@ -105,9 +108,8 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
                   key={idx}
                   className={`tl-col ${isCurrent ? 'is-current' : ''} ${st.isZoneBoundary && idx > 0 ? 'is-zone-boundary' : ''}`}
                   onClick={() => onJumpToStep(idx)}
-                  title={`Step ${idx + 1}${st.zoneId ? ` (Zone ${st.zoneId})` : ''} — クリックでジャンプ`}
+                  title={`Step ${idx + 1}${st.zoneId ? ` (${st.zoneId})` : ''} — クリックでジャンプ`}
                 >
-                  {/* Step number & zone color strip */}
                   <div
                     className="tl-cell tl-step-num mono"
                     style={
@@ -116,14 +118,21 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
                         : undefined
                     }
                   >
-                    {idx + 1}
+                    {st.isZoneBoundary && st.zoneId ? st.zoneId : idx + 1}
                   </div>
 
-                  {/* + Trigger rows */}
                   {TRACK_ROWS.map((tr) => {
                     const ts = st.tracks[tr.id];
                     return (
                       <div key={tr.id} className="tl-cell">
+                        {ts.status === 'accent' && (
+                          <span
+                            className="step-symbol sym-accent"
+                            title="Accented Hit (Vel 100%+)"
+                          >
+                            ★
+                          </span>
+                        )}
                         {ts.status === 'hit' && (
                           <span
                             className="step-symbol sym-hit"
@@ -154,7 +163,6 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
                     );
                   })}
 
-                  {/* −A Inhibit row */}
                   <div className={`tl-cell ${st.inhibitAHit ? 'cell-inh-active' : ''}`}>
                     {st.inhibitAHit ? (
                       <span className="step-symbol sym-inh mono">−</span>
@@ -163,7 +171,18 @@ export const LiveTimeline: React.FC<LiveTimelineProps> = ({
                     )}
                   </div>
 
-                  {/* −B Break row */}
+                  {showAccent && (
+                    <div className={`tl-cell ${st.accentHit ? 'cell-acc-active' : ''}`}>
+                      {st.accentHit ? (
+                        <span className="step-symbol sym-accent-row">★</span>
+                      ) : st.accentSuppressedByRest ? (
+                        <span className="step-symbol sym-rest" title="休符と重なったため自動排他">·</span>
+                      ) : (
+                        <span className="step-symbol sym-rest">·</span>
+                      )}
+                    </div>
+                  )}
+
                   {showInhibitB && (
                     <div className={`tl-cell ${st.inhibitBHit ? 'cell-inh-active' : ''}`}>
                       {st.inhibitBHit ? (

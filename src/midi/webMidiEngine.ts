@@ -141,7 +141,7 @@ export class WebMidiEngine {
     const clampedNote = Math.max(0, Math.min(127, Math.round(note)));
     const vel = Math.max(
       1,
-      Math.min(127, Math.round(config.baseVelocity * Math.max(0, Math.min(1, velocityNorm))))
+      Math.min(127, Math.round(config.baseVelocity * Math.max(0, Math.min(1.25, velocityNorm))))
     );
 
     const now = performance.now();

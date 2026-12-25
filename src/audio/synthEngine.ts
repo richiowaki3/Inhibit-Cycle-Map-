@@ -78,21 +78,21 @@ export class PercussionSynthEngine {
     return buffer;
   }
 
-  public trigger(track: TrackId, time: number, velocity = 1.0): void {
+  public trigger(track: TrackId, time: number, velocity = 1.0, accented = false): void {
     if (!this.enabled || velocity <= 0.001) return;
     const ctx = this.ensureContext();
     const dest = this.compressor!;
-    const vel = Math.max(0.05, Math.min(1.0, velocity));
+    const vel = Math.max(0.05, Math.min(1.18, accented ? velocity * 1.16 : velocity));
 
     switch (track) {
       case 'kick':
-        this.triggerKick(ctx, dest, time, vel);
+        this.triggerKick(ctx, dest, time, vel, accented);
         break;
       case 'snare':
-        this.triggerSnare(ctx, dest, time, vel);
+        this.triggerSnare(ctx, dest, time, vel, accented);
         break;
       case 'hat':
-        this.triggerHat(ctx, dest, time, vel);
+        this.triggerHat(ctx, dest, time, vel, accented);
         break;
     }
   }
@@ -101,20 +101,21 @@ export class PercussionSynthEngine {
     ctx: AudioContext,
     dest: AudioNode,
     time: number,
-    vel: number
+    vel: number,
+    accented = false
   ): void {
     // Sub/body sine sweep
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    const startFreq = 125 + 45 * vel;
+    const startFreq = (accented ? 155 : 125) + 45 * vel;
     const endFreq = 42;
     osc.frequency.setValueAtTime(startFreq, time);
     osc.frequency.exponentialRampToValueAtTime(endFreq, time + 0.085);
 
     const decay = 0.16 + 0.14 * vel;
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(0.95 * vel, time + 0.003);
+    gain.gain.linearRampToValueAtTime(Math.min(1.0, 0.92 * vel), time + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     osc.connect(gain);
@@ -126,9 +127,9 @@ export class PercussionSynthEngine {
     const clickOsc = ctx.createOscillator();
     const clickGain = ctx.createGain();
     clickOsc.type = 'triangle';
-    clickOsc.frequency.setValueAtTime(900, time);
+    clickOsc.frequency.setValueAtTime(accented ? 1350 : 900, time);
     clickOsc.frequency.exponentialRampToValueAtTime(120, time + 0.015);
-    clickGain.gain.setValueAtTime(0.28 * vel, time);
+    clickGain.gain.setValueAtTime((accented ? 0.42 : 0.26) * vel, time);
     clickGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.018);
 
     clickOsc.connect(clickGain);
@@ -141,7 +142,8 @@ export class PercussionSynthEngine {
     ctx: AudioContext,
     dest: AudioNode,
     time: number,
-    vel: number
+    vel: number,
+    accented = false
   ): void {
     // Filtered noise snare wires
     if (this.noiseBuffer) {
@@ -150,17 +152,17 @@ export class PercussionSynthEngine {
 
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1600 + 800 * vel, time);
-      bp.Q.value = 0.85;
+      bp.frequency.setValueAtTime((accented ? 2200 : 1600) + 800 * vel, time);
+      bp.Q.value = accented ? 0.7 : 0.85;
 
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.setValueAtTime(750, time);
 
       const nGain = ctx.createGain();
-      const nDecay = 0.09 + 0.1 * vel;
+      const nDecay = 0.09 + (accented ? 0.14 : 0.1) * vel;
       nGain.gain.setValueAtTime(0.0001, time);
-      nGain.gain.linearRampToValueAtTime(0.65 * vel, time + 0.002);
+      nGain.gain.linearRampToValueAtTime(Math.min(0.95, 0.65 * vel), time + 0.002);
       nGain.gain.exponentialRampToValueAtTime(0.0001, time + nDecay);
 
       noise.connect(bp);
@@ -175,10 +177,10 @@ export class PercussionSynthEngine {
     const body = ctx.createOscillator();
     const bGain = ctx.createGain();
     body.type = 'triangle';
-    body.frequency.setValueAtTime(205, time);
+    body.frequency.setValueAtTime(accented ? 235 : 205, time);
     body.frequency.exponentialRampToValueAtTime(122, time + 0.065);
 
-    bGain.gain.setValueAtTime(0.45 * vel, time);
+    bGain.gain.setValueAtTime(Math.min(0.75, 0.45 * vel), time);
     bGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.095);
 
     body.connect(bGain);
@@ -191,9 +193,10 @@ export class PercussionSynthEngine {
     ctx: AudioContext,
     dest: AudioNode,
     time: number,
-    vel: number
+    vel: number,
+    accented = false
   ): void {
-    const decay = 0.032 + 0.035 * vel;
+    const decay = (accented ? 0.06 : 0.032) + 0.035 * vel;
 
     if (this.noiseBuffer) {
       const noise = ctx.createBufferSource();
@@ -201,11 +204,11 @@ export class PercussionSynthEngine {
 
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.setValueAtTime(6800 + 1800 * vel, time);
+      hp.frequency.setValueAtTime((accented ? 5800 : 6800) + 1800 * vel, time);
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, time);
-      gain.gain.linearRampToValueAtTime(0.36 * vel, time + 0.0015);
+      gain.gain.linearRampToValueAtTime(Math.min(0.58, 0.36 * vel), time + 0.0015);
       gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
       noise.connect(hp);
@@ -219,11 +222,11 @@ export class PercussionSynthEngine {
     const freqs = [620, 937, 1341];
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(9200, time);
+    bp.frequency.setValueAtTime(accented ? 10200 : 9200, time);
     bp.Q.value = 1.4;
 
     const mGain = ctx.createGain();
-    mGain.gain.setValueAtTime(0.08 * vel, time);
+    mGain.gain.setValueAtTime((accented ? 0.13 : 0.08) * vel, time);
     mGain.gain.exponentialRampToValueAtTime(0.0001, time + decay * 0.85);
 
     bp.connect(mGain);

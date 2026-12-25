@@ -134,14 +134,16 @@ export class RhythmScheduler {
     for (const tid of tracks) {
       if (trackMutes[tid]) continue;
       const tr = step.tracks[tid];
-      if (tr.status === 'hit' || tr.status === 'ghost') {
-        this.synth.trigger(tid, audioTime, tr.velocity);
+      if (tr.status === 'accent' || tr.status === 'hit' || tr.status === 'ghost') {
+        const isAcc = tr.status === 'accent';
+        this.synth.trigger(tid, audioTime, tr.velocity, isAcc);
+        const midiVelNorm = isAcc ? Math.min(1.15, tr.velocity * 1.14) : tr.velocity;
         const sent = this.midi.sendNote(
           midiConfig,
           midiConfig.notes[tid],
-          tr.velocity,
+          midiVelNorm,
           delayMs,
-          tid.toUpperCase()
+          isAcc ? `${tid.toUpperCase()}★` : tid.toUpperCase()
         );
         if (sent) sentAnyMidi = true;
       }
