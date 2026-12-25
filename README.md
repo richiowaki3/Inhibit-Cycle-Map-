@@ -2,7 +2,8 @@
 
 **独立したターンテーブル群（＋発音×3 / −休符×1〜2 / ★アクセント×1）と大ターンテーブル（楽曲形式テンプレート × 音楽的アーク）による、全パターン次元圧縮マップ内蔵リズムマシン & MIDI アプリ**
 
-> 詳しい機能解説と操作手順は **[概要 & 使い方ガイド (docs/USAGE_GUIDE.md)](./docs/USAGE_GUIDE.md)** をご覧ください。
+- **Web アプリ（GitHub Pages）**: https://richiowaki3.github.io/Inhibit-Cycle-Map-/
+- **詳しい使い方ガイド**: **[概要 & 使い方ガイド (docs/USAGE_GUIDE.md)](./docs/USAGE_GUIDE.md)**
 
 ## コアコンセプト
 
