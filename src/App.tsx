@@ -835,6 +835,14 @@ export const App: React.FC = () => {
             <Download size={14} />
             <span>.MID</span>
           </button>
+
+          <a
+            className="btn-stereo-link"
+            href="./stereo/"
+            title="ステレオ版 Convergence Turn Matrix (L×R 12×12 LCMマトリクス) を開く"
+          >
+            <span>STEREO ↗</span>
+          </a>
         </div>
       </header>
 

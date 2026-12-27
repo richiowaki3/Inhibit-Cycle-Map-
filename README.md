@@ -2,8 +2,13 @@
 
 **独立したターンテーブル群（＋発音×3 / −休符×1〜2 / ★アクセント×1）と大ターンテーブル（楽曲形式テンプレート × 音楽的アーク）による、全パターン次元圧縮マップ内蔵リズムマシン & MIDI アプリ**
 
-- **Web アプリ（GitHub Pages）**: https://richiowaki3.github.io/Inhibit-Cycle-Map-/
+- **Mono 版 Web アプリ（全点2Dマップ & 親形式テンプレート）**: https://richiowaki3.github.io/Inhibit-Cycle-Map-/
+- **Stereo 版 Web アプリ（Convergence Turn Matrix · 12×12 LCM 収束マトリクス）**: https://richiowaki3.github.io/Inhibit-Cycle-Map-/stereo/
 - **詳しい使い方ガイド**: **[概要 & 使い方ガイド (docs/USAGE_GUIDE.md)](./docs/USAGE_GUIDE.md)**
+
+## フォルダ構成（Mono / Stereo 分離）
+- `/`（React + TypeScript + Vite）: **Mono バージョン** — `GCD = 1` 全点2Dマップ（`N=3〜7`・12ジャンル）、大ターンテーブル6形式テンプレート × 音楽的アーク、`★ Accent` 休符非衝突、Web MIDI & `.mid` 出力
+- `stereo/index.html`（単一 HTML・外部 CDN 依存ゼロ）: **Stereo バージョン（Convergence Turn Matrix）** — L/R 独立2基エンジン、12×12 LCM 収束ターン数マトリクス、`GCD = 1 Only` フィルタ、Cross-Inhibit（相互抑制ダッキング）、Stereo Width、デュアル SVG 位相ディスク、Turn 1 合流ゴールド演出＆ベルチャイム、Stereo Web MIDI & 2トラック `.mid` 出力（単体でブラウザにドロップしてもオフライン動作）
 
 ## コアコンセプト
 
