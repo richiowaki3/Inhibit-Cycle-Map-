@@ -49,9 +49,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 10px 16px;
-      background: rgba(11, 16, 26, 0.94);
+      gap: 10px;
+      padding: 9px 14px;
+      background: rgba(11, 16, 26, 0.95);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
@@ -66,8 +66,8 @@
     }
 
     .brand-icon {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 9px;
       background: linear-gradient(135deg, rgba(34,211,238,0.18), rgba(251,113,133,0.18));
       border: 1px solid rgba(148, 163, 184, 0.3);
@@ -82,20 +82,20 @@
 
     .brand h1 {
       margin: 0;
-      font-size: 14.5px;
-      letter-spacing: 0.06em;
+      font-size: 14px;
+      letter-spacing: 0.05em;
       font-weight: 700;
       color: #f8fafc;
     }
     .brand-sub {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--muted);
     }
 
     .transport {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -103,7 +103,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 8px 16px;
+      padding: 8px 15px;
       border-radius: 7px;
       border: 1px solid rgba(34, 211, 238, 0.55);
       background: rgba(34, 211, 238, 0.16);
@@ -121,23 +121,24 @@
       color: #fecdd3;
     }
 
-    .ctrl-box {
+    .bpm-cluster {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 10px;
+      padding: 4px 9px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 7px;
       font-size: 11px;
+      flex-wrap: wrap;
     }
-    .ctrl-box input[type="range"] {
-      width: 96px;
+    .bpm-cluster input[type="range"] {
+      width: 82px;
       accent-color: var(--left);
       margin: 0;
     }
-    .ctrl-box input[type="number"] {
-      width: 48px;
+    .bpm-cluster input[type="number"] {
+      width: 46px;
       background: var(--bg-root);
       border: 1px solid var(--border);
       border-radius: 4px;
@@ -146,6 +147,29 @@
       font-size: 12px;
       text-align: center;
       padding: 2px 3px;
+    }
+    .bpm-presets {
+      display: inline-flex;
+      gap: 3px;
+      margin-left: 2px;
+    }
+    .bpm-btn {
+      padding: 3px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-root);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+    .bpm-btn:hover { border-color: var(--left); color: #fff; }
+    .bpm-btn.active {
+      border-color: var(--left);
+      background: rgba(34, 211, 238, 0.22);
+      color: #e0f2fe;
     }
 
     .seg {
@@ -174,7 +198,7 @@
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
@@ -182,7 +206,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--bg-card);
@@ -201,8 +225,18 @@
     }
     .btn-pill.gold-on {
       border-color: rgba(251, 191, 36, 0.65);
-      background: rgba(251, 191, 36, 0.14);
+      background: rgba(251, 191, 36, 0.16);
       color: #fde68a;
+    }
+    .btn-pill.violet-on {
+      border-color: rgba(167, 139, 250, 0.7);
+      background: rgba(167, 139, 250, 0.2);
+      color: #ede9fe;
+    }
+    .btn-pill.cyan-on {
+      border-color: rgba(34, 211, 238, 0.75);
+      background: rgba(34, 211, 238, 0.2);
+      color: #e0f2fe;
     }
     .btn-pill.export {
       border-color: rgba(16, 185, 129, 0.55);
@@ -225,11 +259,11 @@
 
     /* MAIN LAYOUT */
     .main-grid {
-      max-width: 1540px;
+      max-width: 1580px;
       margin: 0 auto;
       padding: 12px 14px 20px;
       display: grid;
-      grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr);
+      grid-template-columns: minmax(0, 1.2fr) minmax(400px, 1fr);
       gap: 12px;
       align-items: start;
     }
@@ -245,7 +279,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 10px;
       flex-wrap: wrap;
     }
@@ -272,9 +306,51 @@
       font-size: 10px;
       font-weight: 700;
       cursor: help;
-      position: relative;
     }
     .help-tip:hover { border-color: var(--left); color: var(--left); }
+
+    /* MATRIX MODE TOOLBAR (GCD + DIAGONAL LOOP + KING AUTO-PLAY) */
+    .mode-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 9px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .gcd-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.08);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .gcd-switch input {
+      accent-color: var(--left);
+      width: 13px;
+      height: 13px;
+      cursor: pointer;
+    }
+
+    .route-preview-badge {
+      margin-left: auto;
+      font-size: 10.5px;
+      color: #cbd5e1;
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
 
     /* PRESET BAR */
     .preset-bar {
@@ -305,27 +381,6 @@
       border-color: var(--left);
       background: rgba(34, 211, 238, 0.16);
       color: #e0f2fe;
-    }
-
-    /* GCD TOGGLE */
-    .gcd-switch {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 10px;
-      border-radius: 99px;
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      background: rgba(34, 211, 238, 0.08);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-    }
-    .gcd-switch input {
-      accent-color: var(--left);
-      width: 14px;
-      height: 14px;
-      cursor: pointer;
     }
 
     /* 12x12 CONVERGENCE MATRIX */
@@ -379,11 +434,7 @@
     }
     .m-hdr.col { color: var(--left); border-bottom: 2px solid rgba(34, 211, 238, 0.35); }
     .m-hdr.row { color: var(--right); border-right: 2px solid rgba(251, 113, 133, 0.35); height: auto; }
-    .m-hdr.corner {
-      font-size: 9px;
-      color: var(--muted);
-      background: transparent;
-    }
+    .m-hdr.corner { font-size: 9px; color: var(--muted); background: transparent; }
 
     .m-cell {
       position: relative;
@@ -418,7 +469,6 @@
     .tier-long   { background: linear-gradient(145deg, #432b12, #2b1a0b); color: #fcd34d; }
     .tier-ultra  { background: linear-gradient(145deg, #4c172a, #2f0d1b); color: #fda4af; }
 
-    /* GCD=1 coprime dot */
     .gcd-dot {
       position: absolute;
       top: 4px;
@@ -431,26 +481,54 @@
     }
 
     .m-cell.is-non-coprime.filtered {
-      opacity: 0.15;
+      opacity: 0.14;
       filter: grayscale(0.85);
     }
-    .m-cell.is-non-coprime.filtered:hover {
-      opacity: 0.5;
-    }
+    .m-cell.is-non-coprime.filtered:hover { opacity: 0.48; }
 
     .m-cell.is-selected {
       border: 2px solid var(--gold) !important;
       box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25), 0 0 18px var(--gold-glow);
-      z-index: 8;
+      z-index: 9;
       transform: scale(1.06);
       color: #ffffff;
+    }
+
+    /* Diagonal partner highlight */
+    .m-cell.is-diagonal {
+      border: 1.5px dashed var(--violet);
+      box-shadow: 0 0 10px rgba(167, 139, 250, 0.35);
+      z-index: 7;
+    }
+
+    /* Next queued cell highlight (manual queue OR auto-play next step) */
+    .m-cell.is-queued {
+      border: 2px dashed var(--left) !important;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.5);
+      z-index: 8;
+      animation: queuePulse 0.9s ease-in-out infinite alternate;
+    }
+    .m-cell.is-queued::after {
+      content: 'NEXT';
+      position: absolute;
+      bottom: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 7.5px;
+      line-height: 1;
+      color: var(--left);
+      letter-spacing: 0.04em;
+    }
+
+    @keyframes queuePulse {
+      from { box-shadow: 0 0 6px rgba(34, 211, 238, 0.35); }
+      to   { box-shadow: 0 0 18px rgba(34, 211, 238, 0.85); }
     }
 
     .m-cell.is-zone-hi {
       box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
     }
 
-    /* Heatmap legend + cell info strip */
     .matrix-footer {
       display: flex;
       align-items: center;
@@ -464,13 +542,13 @@
     .legend {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       flex-wrap: wrap;
     }
     .legend-item {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       color: var(--muted);
       font-size: 10.5px;
     }
@@ -513,19 +591,18 @@
       color: #cbd5e1;
     }
 
-    /* RIGHT COLUMN: CONVERGENCE COUNTER + DUAL PHASE DISKS + STEREO CONTROLS */
+    /* RIGHT COLUMN */
     .right-stack {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
-    /* CONVERGENCE BANNER */
     .convergence-card {
       background: linear-gradient(145deg, #0f1624, #0a0f19);
       border: 1.5px solid var(--border-hi);
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 11px 14px;
       transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
 
@@ -539,13 +616,13 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .turn-readout {
       font-family: var(--font-mono);
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: #f8fafc;
@@ -556,24 +633,24 @@
       text-shadow: 0 0 14px var(--gold-glow);
     }
     .turn-readout .turn-label {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
       font-weight: 600;
       margin-right: 6px;
     }
     .turn-readout .turn-lcm {
-      font-size: 18px;
+      font-size: 17px;
       color: var(--muted);
       font-weight: 600;
     }
 
     .aligned-pill {
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 99px;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       background: rgba(148, 163, 184, 0.12);
       border: 1px solid var(--border);
       color: var(--muted);
@@ -587,7 +664,7 @@
     }
 
     .conv-progress-track {
-      margin-top: 9px;
+      margin-top: 8px;
       height: 7px;
       border-radius: 99px;
       background: #070a10;
@@ -612,6 +689,11 @@
       flex-wrap: wrap;
     }
 
+    .next-queue-pill {
+      color: var(--left);
+      font-weight: 700;
+    }
+
     /* DUAL SVG PHASE DISKS */
     .disks-grid {
       display: grid;
@@ -623,11 +705,11 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
+      padding: 9px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       position: relative;
       transition: border-color 0.1s, box-shadow 0.1s;
     }
@@ -648,8 +730,8 @@
     .disk-head .ch-r { color: var(--right); }
 
     .disk-svg {
-      width: 176px;
-      height: 176px;
+      width: 158px;
+      height: 158px;
       display: block;
     }
 
@@ -681,21 +763,18 @@
       flex-direction: column;
       gap: 5px;
       border-top: 1px dashed rgba(148, 163, 184, 0.16);
-      padding-top: 7px;
+      padding-top: 6px;
     }
 
     .mini-slider {
       display: grid;
-      grid-template-columns: 78px 1fr 30px;
+      grid-template-columns: 76px 1fr 30px;
       align-items: center;
       gap: 6px;
       font-size: 10.5px;
       color: var(--muted);
     }
-    .mini-slider input[type="range"] {
-      width: 100%;
-      margin: 0;
-    }
+    .mini-slider input[type="range"] { width: 100%; margin: 0; }
     .left-card .mini-slider input[type="range"] { accent-color: var(--left); }
     .right-card .mini-slider input[type="range"] { accent-color: var(--right); }
     .mini-slider .inh-range { accent-color: var(--rose) !important; }
@@ -706,7 +785,7 @@
       font-size: 10.5px;
     }
 
-    /* STEREO MIXER & CROSS-INHIBIT PANEL */
+    /* STEREO MIXER */
     .mixer-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -717,12 +796,11 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 9px 10px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
-
     .mixer-label-row {
       display: flex;
       align-items: center;
@@ -730,15 +808,8 @@
       font-size: 11px;
       font-weight: 700;
     }
-    .mixer-card input[type="range"] {
-      width: 100%;
-      accent-color: var(--gold);
-      margin: 0;
-    }
-    .mixer-hint {
-      font-size: 10px;
-      color: var(--muted);
-    }
+    .mixer-card input[type="range"] { width: 100%; accent-color: var(--gold); margin: 0; }
+    .mixer-hint { font-size: 10px; color: var(--muted); }
 
     /* LIVE STEREO STEP STRIP */
     .strip-card {
@@ -753,16 +824,10 @@
       justify-content: space-between;
       font-size: 10.5px;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
-    .strip-scroll {
-      overflow-x: auto;
-    }
-    .strip-grid {
-      display: grid;
-      gap: 2px;
-      min-width: 100%;
-    }
+    .strip-scroll { overflow-x: auto; }
+    .strip-grid { display: grid; gap: 2px; min-width: 100%; }
     .st-col {
       display: flex;
       flex-direction: column;
@@ -776,78 +841,209 @@
       font-size: 9.5px;
       cursor: pointer;
     }
-    .st-col.now {
-      background: rgba(34, 211, 238, 0.18);
-      border-color: var(--left);
-    }
-    .st-col.aligned {
-      border-top: 2px solid var(--gold);
-    }
+    .st-col.now { background: rgba(34, 211, 238, 0.18); border-color: var(--left); }
+    .st-col.aligned { border-top: 2px solid var(--gold); }
     .st-dot-l { color: var(--left); font-size: 11px; line-height: 1; }
     .st-dot-r { color: var(--right); font-size: 11px; line-height: 1; }
     .st-mute  { color: var(--rose); font-weight: 700; font-size: 10px; line-height: 1; }
     .st-rest  { color: #263145; font-size: 10px; line-height: 1; }
 
-    /* COLLAPSIBLE MIDI STUDIO DRAWER */
-    .midi-drawer {
-      margin-top: 2px;
+    /* ROLAND P-6 MIDI STUDIO & 1-PUSH MEMORY BANK */
+    .midi-panel {
       background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
     }
-    .midi-drawer summary {
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 11.5px;
-      color: #6ee7b7;
+
+    .midi-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      list-style: none;
-    }
-    .midi-drawer summary::-webkit-details-marker { display: none; }
-    .midi-body {
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
       gap: 8px;
-      border-top: 1px dashed rgba(148, 163, 184, 0.18);
-      padding-top: 8px;
+      flex-wrap: wrap;
     }
+    .midi-head-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #6ee7b7;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .midi-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
       font-size: 11px;
     }
+
     .midi-select {
       flex: 1;
-      min-width: 170px;
+      min-width: 150px;
       background: var(--bg-root);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 5px;
       padding: 5px 7px;
-      font-size: 11.5px;
-    }
-    .midi-num {
-      width: 52px;
-      background: var(--bg-root);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 3px 5px;
-      font-family: var(--font-mono);
       font-size: 11px;
     }
 
-    @media (max-width: 1080px) {
+    .midi-engines-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .midi-eng-box {
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .midi-eng-box.left-box { border-left: 3px solid var(--left); }
+    .midi-eng-box.right-box { border-left: 3px solid var(--right); }
+
+    .midi-eng-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .midi-ch-sel {
+      background: var(--bg-card);
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .pad-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 24px;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+    }
+    .pad-select {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .btn-test-pad {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 10px;
+      padding: 2px 0;
+      cursor: pointer;
+    }
+    .btn-test-pad:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* 1-PUSH MEMORY BANK */
+    .mem-section {
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mem-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      flex-wrap: wrap;
+    }
+    .mem-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .mem-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.1s;
+      min-width: 0;
+    }
+    .mem-btn:hover { border-color: var(--emerald); }
+    .mem-btn.active {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.18);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
+    }
+    .mem-btn.save-armed {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.15);
+      animation: queuePulse 0.8s ease-in-out infinite alternate;
+    }
+    .mem-slot-id {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #6ee7b7;
+    }
+    .mem-slot-desc {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+    .btn-save-mode {
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save-mode.armed {
+      background: rgba(244, 63, 94, 0.3);
+      color: #fff;
+      border-color: var(--rose);
+    }
+
+    @media (max-width: 1120px) {
       .main-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 600px) {
-      .disks-grid, .mixer-grid { grid-template-columns: 1fr; }
+    @media (max-width: 640px) {
+      .disks-grid, .mixer-grid, .midi-engines-grid { grid-template-columns: 1fr; }
+      .mem-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -858,7 +1054,7 @@
       <div class="brand-icon mono"><span>L</span><span>R</span></div>
       <div>
         <h1>INHIBIT &amp; CYCLE MAP — CONVERGENCE TURN MATRIX</h1>
-        <div class="brand-sub mono">Dual Stereo Polyrhythm Engine · GCD = 1 Coprime Interference &amp; Re-Synchronization</div>
+        <div class="brand-sub mono">Dual Stereo Polyrhythm Engine · Roland P-6 MIDI &amp; Shogi-King Auto-Walk</div>
       </div>
     </div>
 
@@ -868,10 +1064,19 @@
         <span id="playText">PLAY</span>
       </button>
 
-      <div class="ctrl-box" title="左右のズレと「間（ま）」を聴き分けやすいスローBPM設計 (25–150 BPM)">
+      <!-- BPM Slider + Quick Preset Buttons (40, 60, 85, 120, 140, 160) -->
+      <div class="bpm-cluster" title="テンポ設定 (25–180 BPM)＋ワンクリックBPMボタン">
         <span class="mono muted">BPM</span>
-        <input id="bpmSlider" type="range" min="25" max="150" value="68" />
-        <input id="bpmNum" type="number" min="25" max="150" value="68" />
+        <input id="bpmSlider" type="range" min="25" max="180" value="68" />
+        <input id="bpmNum" type="number" min="25" max="180" value="68" />
+        <div class="bpm-presets" id="bpmPresets">
+          <button class="bpm-btn" data-bpm="40">40</button>
+          <button class="bpm-btn" data-bpm="60">60</button>
+          <button class="bpm-btn" data-bpm="85">85</button>
+          <button class="bpm-btn" data-bpm="120">120</button>
+          <button class="bpm-btn" data-bpm="140">140</button>
+          <button class="bpm-btn" data-bpm="160">160</button>
+        </div>
       </div>
 
       <div class="seg" id="divSeg" title="1ターンの音価">
@@ -882,13 +1087,13 @@
     </div>
 
     <div class="nav-actions">
-      <button id="btnChime" class="btn-pill gold-on" title="Turn 1（LとRが同時に揃う合流瞬間）に倍音ベルチャイムを鳴らす">
-        🔔 合流チャイム: ON
+      <button id="btnCycleSound" class="btn-pill gold-on" title="Turn 1（周期の合流瞬間）に鳴る金属音「カッ」の ON/OFF">
+        🥁 周期音(カッ): ON
       </button>
-      <button id="btnSynth" class="btn-pill on" title="内蔵Web Audioシンセ ON/OFF（外部MIDI音源のみ鳴らす場合はOFF）">
+      <button id="btnSynth" class="btn-pill on" title="内蔵Web Audioシンセ ON/OFF（P-6等外部MIDI音源のみ鳴らす場合はOFF）">
         🔊 SYNTH
       </button>
-      <button id="btnExportMid" class="btn-pill export" title="現在の L×R 合流サイクル (LCMターン) をステレオ2トラック .mid として書き出し">
+      <button id="btnExportMid" class="btn-pill export" title="現在の L×R 合流サイクルをステレオ2トラック .mid として書き出し">
         ⬇ Stereo .MID
       </button>
       <a class="btn-pill" href="../" title="モノラル全点2Dマップ版へ移動">
@@ -904,23 +1109,36 @@
       <div class="panel-head">
         <h2 class="panel-title">
           12×12 LCM 収束ターン数マトリクス
-          <span class="help-tip" title="横軸 L (2〜13) と縦軸 R (2〜13) の最小公倍数 LCM(L, R) は、左と右の周期が再び同時に12時へ揃う（合流する）までのターン数を表します。セルをクリックすると再生を止めずに即座に切り替わります。">?</span>
+          <span class="help-tip" title="横軸 L (2〜13) と縦軸 R (2〜13) の最小公倍数 LCM(L, R) は、LとRが再び同時に揃うまでのターン数です。再生中にセルをクリックすると現在のシーケンス終了後に切り替わります（割り込みなし）。">?</span>
         </h2>
+        <span class="mono muted" style="font-size:10.5px;">※再生中の切替は現在サイクル終了後に移動</span>
+      </div>
 
-        <label class="gcd-switch" title="GCD = 1（互いに素）：LとRを共通の整数で割り切れない組み合わせだけを残します。4と6（GCD=2）のような相似パターンを除外し、途中で揃わず最後まで固有のズレ方を貫く組み合わせだけを浮かび上がらせます。">
+      <!-- Matrix Navigation Mode Toolbar: GCD=1 Only / Diagonal Loop / King Auto-Play -->
+      <div class="mode-toolbar">
+        <label class="gcd-switch" title="GCD = 1（互いに素）：LとRを共通の整数で割り切れない組み合わせだけを有効にします">
           <input id="chkGcdOnly" type="checkbox" checked />
           <span class="mono">GCD = 1 Only</span>
-          <span class="muted" style="font-size:10px;">(互いに素のみ)</span>
         </label>
+
+        <button id="btnDiagLoop" class="btn-pill" title="対角(L,R)⇄(R,L)の左右ミラーペアを自動で交互に繰り返します（例: 5-2→2-5→5-2...）">
+          ⇄ 対角ループ: OFF
+        </button>
+
+        <button id="btnAutoPlay" class="btn-pill" title="色付きマスを将棋の『王』のように8方向（縦横斜め）へ自動移動。対角ループON時は対角を演奏してから移動（例: 5-2→2-5→3-5→5-3→5-4...）">
+          👑 オートプレイ: OFF
+        </button>
+
+        <span id="routePreview" class="route-preview-badge mono">次: 待機中</span>
       </div>
 
       <!-- Quick-Jump Zone Presets -->
       <div class="preset-bar" id="presetBar">
-        <button class="preset-btn" data-preset="short" title="15ターン以下でタイトに合流する互いに素な組を巡回 (例: 3×4=12T, 3×5=15T)">Short Tight (&lt;= 15T)</button>
-        <button class="preset-btn" data-preset="sweet" title="20〜45ターンの気持ちよい黄金スイートスポット帯を巡回">Sweet Spot (20–45T)</button>
-        <button class="preset-btn active" data-preset="rite" title="ストラヴィンスキー『春の祭典』的な 5×7 = 35ターン合流">Rite of Spring (5×7 = 35T)</button>
-        <button class="preset-btn" data-preset="fib" title="フィボナッチ数列の隣接比 8×13 = 104ターン合流">Fibonacci (8×13 = 104T)</button>
-        <button class="preset-btn" data-preset="max" title="12×13マトリクス最長の 156ターン超長大ドリフト">Max Drift (12×13 = 156T)</button>
+        <button class="preset-btn" data-preset="short">Short Tight (&lt;= 15T)</button>
+        <button class="preset-btn" data-preset="sweet">Sweet Spot (20–45T)</button>
+        <button class="preset-btn active" data-preset="rite">Rite of Spring (5×7 = 35T)</button>
+        <button class="preset-btn" data-preset="fib">Fibonacci (8×13 = 104T)</button>
+        <button class="preset-btn" data-preset="max">Max Drift (12×13 = 156T)</button>
       </div>
 
       <!-- 12x12 Grid -->
@@ -935,11 +1153,12 @@
       <!-- Heatmap Legend -->
       <div class="matrix-footer">
         <div class="legend">
-          <span class="legend-item"><span class="swatch tier-short"></span>2–12T 短め</span>
-          <span class="legend-item"><span class="swatch tier-sweet"></span>14–42T スイート</span>
-          <span class="legend-item"><span class="swatch tier-long"></span>44–99T 長め</span>
-          <span class="legend-item"><span class="swatch tier-ultra"></span>100–156T 超長大</span>
-          <span class="legend-item"><span style="width:6px;height:6px;border-radius:50%;background:#e0f2fe;display:inline-block;"></span>GCD = 1 マーカー</span>
+          <span class="legend-item"><span class="swatch tier-short"></span>2–12T</span>
+          <span class="legend-item"><span class="swatch tier-sweet"></span>14–42T</span>
+          <span class="legend-item"><span class="swatch tier-long"></span>44–99T</span>
+          <span class="legend-item"><span class="swatch tier-ultra"></span>100–156T</span>
+          <span class="legend-item"><span style="width:10px;height:10px;border:1.5px dashed var(--left);border-radius:3px;display:inline-block;"></span>NEXT予約</span>
+          <span class="legend-item"><span style="width:10px;height:10px;border:1.5px dashed var(--violet);border-radius:3px;display:inline-block;"></span>対角ペア</span>
         </div>
         <div id="coprimeCount" class="mono muted"></div>
       </div>
@@ -949,14 +1168,14 @@
         <div class="mono">
           <strong style="color:var(--left)">L=<span id="inspL">5</span></strong> ×
           <strong style="color:var(--right)">R=<span id="inspR">7</span></strong>
-          → <strong style="color:var(--gold)">LCM = <span id="inspLcm">35</span> Turns</strong>
-          <span class="muted">（左 <span id="inspRevL">7</span>周 ／ 右 <span id="inspRevR">5</span>周で同時合流）</span>
+          → <strong style="color:var(--gold)">LCM = <span id="inspLcm">35</span>T</strong>
+          <span class="muted">（左 <span id="inspRevL">7</span>周／右 <span id="inspRevR">5</span>周・対角 <span id="inspDiag">7×5</span>）</span>
         </div>
-        <span id="inspGcdBadge" class="gcd-badge coprime mono">GCD = 1（互いに素・固有軌道）</span>
+        <span id="inspGcdBadge" class="gcd-badge coprime mono">GCD = 1（互いに素）</span>
       </div>
     </section>
 
-    <!-- RIGHT: CONVERGENCE COUNTER + DUAL PHASE DISKS + STEREO MIXER + MIDI -->
+    <!-- RIGHT: CONVERGENCE COUNTER + DUAL PHASE DISKS + MIXER + P-6 MIDI STUDIO -->
     <section class="right-stack">
       <!-- Convergence Turn Counter -->
       <div id="convCard" class="convergence-card">
@@ -971,14 +1190,17 @@
           <div id="convProgress" class="conv-progress-fill"></div>
         </div>
         <div class="conv-meta mono">
-          <span>L-Cycle: <strong id="metaL" style="color:var(--left)">1/5</strong> · R-Cycle: <strong id="metaR" style="color:var(--right)">1/7</strong></span>
+          <span>
+            現在 <strong style="color:var(--left)" id="curPairL">5</strong>-<strong style="color:var(--right)" id="curPairR">7</strong>
+            (<span id="metaL">1/5</span> · <span id="metaR">1/7</span>)
+          </span>
+          <span id="nextQueueStatus" class="next-queue-pill"></span>
           <span id="metaDuration">1合流 ≈ 7.7秒</span>
         </div>
       </div>
 
       <!-- Dual Circular SVG Phase Disks -->
       <div class="disks-grid">
-        <!-- LEFT ENGINE CARD -->
         <div id="cardLeft" class="disk-card left-card">
           <div class="disk-head">
             <span class="ch-l mono">LEFT ENGINE (L)</span>
@@ -990,17 +1212,17 @@
             <div class="duck-meter"><div id="duckBarL" class="duck-bar"></div></div>
           </div>
           <div class="engine-controls">
-            <label class="mini-slider" title="左チャンネル独立の休符(Inhibit)周期">
+            <label class="mini-slider">
               <span>−Inhibit 周期</span>
               <input id="inhPeriodL" class="inh-range" type="range" min="0" max="13" value="3" />
               <span id="inhPeriodLVal" class="val">3</span>
             </label>
-            <label class="mini-slider" title="休符と重なった時の消音/ゴースト減衰強度 (100%=完全消音)">
+            <label class="mini-slider">
               <span>−Inhibit 強度</span>
               <input id="inhStrL" class="inh-range" type="range" min="0" max="100" step="5" value="85" />
               <span id="inhStrLVal" class="val">85%</span>
             </label>
-            <label class="mini-slider" title="左チャンネルのトリガー位相を回転シフト">
+            <label class="mini-slider">
               <span>位相オフセット</span>
               <input id="phaseL" type="range" min="0" max="12" value="0" />
               <span id="phaseLVal" class="val">0</span>
@@ -1008,7 +1230,6 @@
           </div>
         </div>
 
-        <!-- RIGHT ENGINE CARD -->
         <div id="cardRight" class="disk-card right-card">
           <div class="disk-head">
             <span class="ch-r mono">RIGHT ENGINE (R)</span>
@@ -1020,17 +1241,17 @@
             <div class="duck-meter"><div id="duckBarR" class="duck-bar"></div></div>
           </div>
           <div class="engine-controls">
-            <label class="mini-slider" title="右チャンネル独立の休符(Inhibit)周期">
+            <label class="mini-slider">
               <span>−Inhibit 周期</span>
               <input id="inhPeriodR" class="inh-range" type="range" min="0" max="13" value="4" />
               <span id="inhPeriodRVal" class="val">4</span>
             </label>
-            <label class="mini-slider" title="休符と重なった時の消音/ゴースト減衰強度 (100%=完全消音)">
+            <label class="mini-slider">
               <span>−Inhibit 強度</span>
               <input id="inhStrR" class="inh-range" type="range" min="0" max="100" step="5" value="85" />
               <span id="inhStrRVal" class="val">85%</span>
             </label>
-            <label class="mini-slider" title="右チャンネルのトリガー位相を回転シフト">
+            <label class="mini-slider">
               <span>位相オフセット</span>
               <input id="phaseR" type="range" min="0" max="12" value="0" />
               <span id="phaseRVal" class="val">0</span>
@@ -1041,7 +1262,7 @@
 
       <!-- Cross-Inhibit & Stereo Width Mixer -->
       <div class="mixer-grid">
-        <div class="mixer-card" title="片方のチャンネルが発音した瞬間、反対チャンネルの音量を自動的にダッキング減衰させて隙間のかみ合わせを生みます">
+        <div class="mixer-card">
           <div class="mixer-label-row">
             <span style="color:var(--rose)">⚡ Cross-Inhibit (相互抑制)</span>
             <span id="crossVal" class="mono">55%</span>
@@ -1050,13 +1271,102 @@
           <div class="mixer-hint">片側発音時に反対側を自動ダッキング</div>
         </div>
 
-        <div class="mixer-card" title="StereoPannerNode による左右分離幅 (0%=モノラル合算 / 100%=完全L・R分離)">
+        <div class="mixer-card">
           <div class="mixer-label-row">
             <span style="color:var(--left)">◐ Stereo Width (ステレオ幅)</span>
             <span id="widthVal" class="mono">85%</span>
           </div>
           <input id="widthSlider" type="range" min="0" max="100" value="85" />
           <div class="mixer-hint">0% モノラル ⇄ 100% 完全 L / R 分離</div>
+        </div>
+      </div>
+
+      <!-- ROLAND P-6 MIDI ADDRESS & 1-PUSH MEMORY BANK -->
+      <div class="midi-panel">
+        <div class="midi-head">
+          <span class="midi-head-title">
+            🎹 Roland P-6 MIDI アドレス &amp; メモリ切替
+          </span>
+          <span class="mono" style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;">
+            <span id="midiLed" class="led"></span>
+            <span id="midiStatusText" class="muted">未接続</span>
+          </span>
+        </div>
+
+        <div class="midi-row">
+          <button id="btnMidiConnect" class="btn-pill on">Web MIDI 接続</button>
+          <select id="midiPortSelect" class="midi-select">
+            <option value="">— MIDI出力ポートを選択 (Roland P-6 等) —</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            <input id="chkMidiClock" type="checkbox" />
+            <span class="mono">Clock</span>
+          </label>
+        </div>
+
+        <!-- 1-Push Memory Bank (M1..M8) -->
+        <div class="mem-section">
+          <div class="mem-head">
+            <span class="mono" style="color:#6ee7b7;font-weight:700;">ワンクリック・メモリ (M1〜M8)</span>
+            <div style="display:inline-flex;align-items:center;gap:6px;">
+              <span id="memStatusMsg" class="muted" style="font-size:10px;">押すと即切替</span>
+              <button id="btnSaveMode" class="btn-save-mode" title="押してから M1〜M8 を押すと現在の L/R MIDIアドレスを保存します">
+                💾 メモリ保存
+              </button>
+            </div>
+          </div>
+          <div id="memGrid" class="mem-grid"></div>
+        </div>
+
+        <!-- Independent LEFT & RIGHT MIDI Address Controls (P-6 Bank A..H Pads) -->
+        <div class="midi-engines-grid">
+          <div class="midi-eng-box left-box">
+            <div class="midi-eng-head">
+              <span style="color:var(--left)">LEFT ENGINE MIDI</span>
+              <label class="mono muted" style="font-size:10px;">
+                Ch <select id="midiChL" class="midi-ch-sel"></select>
+              </label>
+            </div>
+            <div class="pad-row">
+              <span class="mono" style="color:var(--left)">Trig 1</span>
+              <select id="midiNoteLK" class="pad-select"></select>
+              <button class="btn-test-pad" data-test="L-kick" title="テスト送信">▶</button>
+            </div>
+            <div class="pad-row">
+              <span class="mono" style="color:var(--gold)">Trig 2</span>
+              <select id="midiNoteLS" class="pad-select"></select>
+              <button class="btn-test-pad" data-test="L-snare" title="テスト送信">▶</button>
+            </div>
+            <div class="pad-row">
+              <span class="mono" style="color:var(--violet)">Trig 3</span>
+              <select id="midiNoteLH" class="pad-select"></select>
+              <button class="btn-test-pad" data-test="L-hat" title="テスト送信">▶</button>
+            </div>
+          </div>
+
+          <div class="midi-eng-box right-box">
+            <div class="midi-eng-head">
+              <span style="color:var(--right)">RIGHT ENGINE MIDI</span>
+              <label class="mono muted" style="font-size:10px;">
+                Ch <select id="midiChR" class="midi-ch-sel"></select>
+              </label>
+            </div>
+            <div class="pad-row">
+              <span class="mono" style="color:var(--right)">Trig 1</span>
+              <select id="midiNoteRK" class="pad-select"></select>
+              <button class="btn-test-pad" data-test="R-kick" title="テスト送信">▶</button>
+            </div>
+            <div class="pad-row">
+              <span class="mono" style="color:var(--gold)">Trig 2</span>
+              <select id="midiNoteRS" class="pad-select"></select>
+              <button class="btn-test-pad" data-test="R-snare" title="テスト送信">▶</button>
+            </div>
+            <div class="pad-row">
+              <span class="mono" style="color:var(--violet)">Trig 3</span>
+              <select id="midiNoteRH" class="pad-select"></select>
+              <button class="btn-test-pad" data-test="R-hat" title="テスト送信">▶</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1070,39 +1380,6 @@
           <div id="stripGrid" class="strip-grid"></div>
         </div>
       </div>
-
-      <!-- Reused MIDI Studio Drawer (Web MIDI Real-time + Stereo .MID Export) -->
-      <details class="midi-drawer">
-        <summary>
-          <span>🎹 MIDI 出力スタジオ（Web MIDI リアルタイム送信 &amp; Stereo .MID）</span>
-          <span class="mono" style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;">
-            <span id="midiLed" class="led"></span>
-            <span id="midiStatusText" class="muted">未接続</span>
-          </span>
-        </summary>
-        <div class="midi-body">
-          <div class="midi-row">
-            <button id="btnMidiConnect" class="btn-pill on">Web MIDI 接続</button>
-            <select id="midiPortSelect" class="midi-select">
-              <option value="">— 出力ポート未選択 —</option>
-            </select>
-            <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-              <input id="chkMidiClock" type="checkbox" />
-              <span class="mono">24PPQN Clock</span>
-            </label>
-          </div>
-          <div class="midi-row mono">
-            <label>L-Ch <input id="midiChL" class="midi-num" type="number" min="1" max="16" value="10" /></label>
-            <label>R-Ch <input id="midiChR" class="midi-num" type="number" min="1" max="16" value="11" /></label>
-            <label>Kick <input id="midiNoteK" class="midi-num" type="number" min="0" max="127" value="36" /></label>
-            <label>Snare <input id="midiNoteS" class="midi-num" type="number" min="0" max="127" value="38" /></label>
-            <label>Hat <input id="midiNoteH" class="midi-num" type="number" min="0" max="127" value="42" /></label>
-          </div>
-          <div class="muted" style="font-size:10.5px;">
-            ※ Left Engine を L-Ch、Right Engine を R-Ch へ分離送信します。上部「Stereo .MID」で完全1合流（LCMターン）の2トラックSMFを書き出せます。
-          </div>
-        </div>
-      </details>
     </section>
   </main>
 
@@ -1151,50 +1428,120 @@
       }
 
       /* =========================================================
-       * 2. ENGINE STATE
+       * 2. ROLAND P-6 PAD DEFINITIONS (48 PADS: A1=48 C3 .. H6=95 B6)
+       * ========================================================= */
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      function noteToName(n) {
+        const clamped = Math.max(0, Math.min(127, Math.round(n)));
+        return `${NOTE_NAMES[clamped % 12]}${Math.floor(clamped / 12) - 1}`;
+      }
+
+      const P6_BANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+      function noteToP6Tag(n) {
+        if (n >= 48 && n <= 95) {
+          const idx = n - 48;
+          const bank = P6_BANKS[Math.floor(idx / 6)];
+          const pad = (idx % 6) + 1;
+          return `${bank}${pad}`;
+        }
+        return noteToName(n);
+      }
+
+      function buildMidiNoteOptions() {
+        const opts = [];
+        // Primary: Roland P-6 Bank A..H (48..95)
+        for (let b = 0; b < P6_BANKS.length; b++) {
+          for (let p = 1; p <= 6; p++) {
+            const note = 48 + b * 6 + (p - 1);
+            opts.push({
+              value: note,
+              label: `P6 ${P6_BANKS[b]}${p} · ${noteToName(note)} (${note})`,
+            });
+          }
+        }
+        // Secondary: Standard GM Drum / Lower notes (36..47)
+        for (let note = 36; note <= 47; note++) {
+          opts.push({
+            value: note,
+            label: `GM ${noteToName(note)} (${note})`,
+          });
+        }
+        return opts;
+      }
+      const MIDI_NOTE_OPTIONS = buildMidiNoteOptions();
+
+      const MEMORY_STORAGE_KEY = 'inhibit_stereo_p6_memories_v1';
+      const DEFAULT_MEMORIES = [
+        { id: 0, name: 'A1-3 / B1-3', chL: 11, notesL: { kick: 48, snare: 49, hat: 50 }, chR: 11, notesR: { kick: 54, snare: 55, hat: 56 } },
+        { id: 1, name: 'A4-6 / B4-6', chL: 11, notesL: { kick: 51, snare: 52, hat: 53 }, chR: 11, notesR: { kick: 57, snare: 58, hat: 59 } },
+        { id: 2, name: 'C1-3 / D1-3', chL: 11, notesL: { kick: 60, snare: 61, hat: 62 }, chR: 11, notesR: { kick: 66, snare: 67, hat: 68 } },
+        { id: 3, name: 'E1-3 / F1-3', chL: 11, notesL: { kick: 72, snare: 73, hat: 74 }, chR: 11, notesR: { kick: 78, snare: 79, hat: 80 } },
+        { id: 4, name: 'G1-3 / H1-3', chL: 11, notesL: { kick: 84, snare: 85, hat: 86 }, chR: 11, notesR: { kick: 90, snare: 91, hat: 92 } },
+        { id: 5, name: 'A1,3,5 / A2,4,6', chL: 11, notesL: { kick: 48, snare: 50, hat: 52 }, chR: 11, notesR: { kick: 49, snare: 51, hat: 53 } },
+        { id: 6, name: 'C4-6 / D4-6', chL: 11, notesL: { kick: 63, snare: 64, hat: 65 }, chR: 11, notesR: { kick: 69, snare: 70, hat: 71 } },
+        { id: 7, name: 'GM 10 / 11', chL: 10, notesL: { kick: 36, snare: 38, hat: 42 }, chR: 11, notesR: { kick: 36, snare: 40, hat: 44 } },
+      ];
+
+      function loadMemories() {
+        try {
+          const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === 8) return parsed;
+          }
+        } catch (_) {}
+        return DEFAULT_MEMORIES.map((m) => ({
+          ...m,
+          notesL: { ...m.notesL },
+          notesR: { ...m.notesR },
+        }));
+      }
+
+      function saveMemoriesToStorage(mems) {
+        try {
+          localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(mems));
+        } catch (_) {}
+      }
+
+      /* =========================================================
+       * 3. ENGINE STATE (with End-of-Cycle Queue, Diagonal Loop, King Walk)
        * ========================================================= */
       const state = {
         L: 5,
         R: 7,
+        pendingPair: null,        // Manual click queued for end-of-cycle switch
+        plannedNext: null,        // Precomputed next target for UI preview (manual, diagonal, or King walk)
+        diagonalLoop: false,      // 対角ループ: (L,R) ⇄ (R,L)
+        autoPlay: false,          // 将棋の「王」オートプレイ (8方向・色付きマスのみ)
+        awaitingDiagonal: true,   // True when current cell hasn't played its diagonal mirror yet
+        recentHistory: [],        // Recent visited cells to keep King walk fresh
         bpm: 68,
-        division: 'sixteenth', // quarter | eighth | sixteenth
+        division: 'sixteenth',
         gcdOnly: true,
-        chimeEnabled: true,
+        cycleSoundEnabled: true,  // 周期音(金属「カッ」) ON/OFF
         synthEnabled: true,
-        crossInhibit: 55, // 0..100%
-        stereoWidth: 85,  // 0..100%
-        left: {
-          inhPeriod: 3,   // 0 = OFF, 2..13
-          inhPhase: 1,
-          inhStrength: 85,
-          phaseOffset: 0,
-        },
-        right: {
-          inhPeriod: 4,
-          inhPhase: 2,
-          inhStrength: 85,
-          phaseOffset: 0,
-        },
+        crossInhibit: 55,
+        stereoWidth: 85,
+        left: { inhPeriod: 3, inhPhase: 1, inhStrength: 85, phaseOffset: 0 },
+        right: { inhPeriod: 4, inhPhase: 2, inhStrength: 85, phaseOffset: 0 },
         isPlaying: false,
-        turnIndex: 0,       // 0-based current turn within LCM(L, R)
-        lastTurnTime: 0,    // AudioContext time of last scheduled visual turn
+        turnIndex: 0,
+        lastTurnTime: 0,
         presetCursors: { short: 0, sweet: 0 },
         midi: {
           access: null,
           outputId: '',
           clock: false,
-          chL: 10,
+          chL: 11,
           chR: 11,
-          notes: { kick: 36, snare: 38, hat: 42 },
+          notesL: { kick: 48, snare: 49, hat: 50 }, // Roland P-6 Bank A1..A3
+          notesR: { kick: 54, snare: 55, hat: 56 }, // Roland P-6 Bank B1..B3
+          memories: loadMemories(),
+          activeMemoryIdx: 0,
+          saveModeArmed: false,
         },
       };
 
-      /* Trigger layout inside one revolution of period P:
-       * Each trigger fires ONCE per cycle P (1周につき1回発音):
-       *  - Kick  at step 0 (downbeat 12 o'clock)
-       *  - Snare at floor(P/2) (opposite pole)
-       *  - Hat   at round(P * 0.72) (syncopated upbeat; distinct when P >= 3)
-       */
       function getTriggerOffsets(P, phaseOffset) {
         const off = ((phaseOffset % P) + P) % P;
         const kick = off;
@@ -1225,25 +1572,17 @@
         const kick = resolve(kRaw);
         const snare = resolve(sRaw);
         const hat = resolve(hRaw);
-        const anyFired = kick.fire || snare.fire || hat.fire;
-        const anyRaw = kRaw || sRaw || hRaw;
-
         return {
-          pos,
-          period: P,
-          inhibited,
-          inhAngle: inhOn ? (inhPos / chCfg.inhPeriod) : 0,
-          kick,
-          snare,
-          hat,
-          anyFired,
-          anyRaw,
+          pos, period: P, inhibited,
+          kick, snare, hat,
+          anyFired: kick.fire || snare.fire || hat.fire,
+          anyRaw: kRaw || sRaw || hRaw,
           offs,
         };
       }
 
       function getStepDurationSec() {
-        const q = 60 / Math.max(25, Math.min(150, state.bpm));
+        const q = 60 / Math.max(25, Math.min(180, state.bpm));
         if (state.division === 'quarter') return q;
         if (state.division === 'eighth') return q / 2;
         return q / 4;
@@ -1256,7 +1595,90 @@
       }
 
       /* =========================================================
-       * 3. DUAL STEREO WEB AUDIO ENGINE (Reused & Extended from Mono)
+       * 4. SHOGI KING ("王") 8-DIRECTION WALK + DIAGONAL LOOP ENGINE
+       * ========================================================= */
+      function isColoredCell(L, R) {
+        if (L < 2 || L > 13 || R < 2 || R > 13) return false;
+        if (state.gcdOnly && gcd(L, R) !== 1) return false;
+        return true;
+      }
+
+      function pickShogiKingNeighbor(curL, curR) {
+        const candidates = [];
+        for (let dL = -1; dL <= 1; dL++) {
+          for (let dR = -1; dR <= 1; dR++) {
+            if (dL === 0 && dR === 0) continue;
+            const nL = curL + dL;
+            const nR = curR + dR;
+            if (!isColoredCell(nL, nR)) continue;
+            // Avoid moving to our own mirror if it happens to be adjacent (e.g. 2,3 -> 3,2)
+            if (state.diagonalLoop && nL === curR && nR === curL) continue;
+            candidates.push({ L: nL, R: nR });
+          }
+        }
+        if (candidates.length === 0) return { L: curL, R: curR };
+
+        // Prefer cells whose unordered pair wasn't visited very recently
+        const recentSet = new Set(state.recentHistory.slice(-5));
+        const fresh = candidates.filter((c) => {
+          const key = `${Math.min(c.L, c.R)}-${Math.max(c.L, c.R)}`;
+          return !recentSet.has(key);
+        });
+        const pool = fresh.length > 0 ? fresh : candidates;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      function computeNextAutoTarget() {
+        // Priority 1: Explicit user-queued click
+        if (state.pendingPair) {
+          return { ...state.pendingPair, reason: 'manual' };
+        }
+        // Priority 2: Diagonal Loop partner (before moving if Auto-Play is also ON!)
+        if (state.diagonalLoop && state.awaitingDiagonal && state.L !== state.R) {
+          return { L: state.R, R: state.L, reason: 'diagonal' };
+        }
+        // Priority 3: Shogi King 8-direction move
+        if (state.autoPlay) {
+          const next = pickShogiKingNeighbor(state.L, state.R);
+          return { ...next, reason: 'king' };
+        }
+        // Priority 4: Diagonal Loop return (when Auto-Play is OFF, alternate A ⇄ B forever)
+        if (state.diagonalLoop && state.L !== state.R) {
+          return { L: state.R, R: state.L, reason: 'diagonal' };
+        }
+        return null;
+      }
+
+      function refreshPlannedNext() {
+        // Keep existing auto plan stable during a cycle unless mode changed or manual queue overrides
+        if (state.pendingPair) {
+          state.plannedNext = { ...state.pendingPair, reason: 'manual' };
+        } else {
+          state.plannedNext = computeNextAutoTarget();
+        }
+        updateRoutePreviewUI();
+        refreshMatrixClasses();
+      }
+
+      function updateRoutePreviewUI() {
+        const el = document.getElementById('routePreview');
+        const nextEl = document.getElementById('nextQueueStatus');
+        if (state.plannedNext) {
+          const tag =
+            state.plannedNext.reason === 'manual' ? '予約' :
+            state.plannedNext.reason === 'diagonal' ? '対角⇄' : '王移動';
+          el.textContent = `次(${tag}): ${state.plannedNext.L}-${state.plannedNext.R}`;
+          el.style.color = state.plannedNext.reason === 'diagonal' ? '#ddd6fe' : '#67e8f9';
+          nextEl.textContent = `NEXT: ${state.plannedNext.L}-${state.plannedNext.R} (${tag})`;
+        } else {
+          el.textContent = `ループ中: ${state.L}-${state.R}`;
+          el.style.color = '#94a3b8';
+          nextEl.textContent = '';
+        }
+      }
+
+      /* =========================================================
+       * 5. DUAL STEREO WEB AUDIO ENGINE (Metallic "Ka!" Cycle Sound)
        * ========================================================= */
       class StereoPercussionEngine {
         constructor() {
@@ -1290,7 +1712,6 @@
             this.compressor.connect(this.masterGain);
             this.masterGain.connect(this.ctx.destination);
 
-            // Stereo L / R Channel Strips with Cross-Inhibit Ducking + StereoPannerNode
             this.leftBus = this.ctx.createGain();
             this.leftDuck = this.ctx.createGain();
             this.leftPan = this.ctx.createStereoPanner();
@@ -1309,7 +1730,6 @@
 
             this.updateStereoWidth(state.stereoWidth);
 
-            // Noise buffer
             const len = Math.floor(this.ctx.sampleRate * 0.5);
             this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
             const data = this.noiseBuf.getChannelData(0);
@@ -1345,7 +1765,6 @@
           duckNode.gain.exponentialRampToValueAtTime(1.0, time + 0.01 + release);
         }
 
-        // Subtle pitch distinction between L (slightly deeper/cooler) & R (slightly brighter/warmer)
         trigger(side, track, time, vel = 1.0) {
           if (!state.synthEnabled || vel <= 0.001) return;
           const ctx = this.ensure();
@@ -1415,28 +1834,57 @@
           }
         }
 
-        // Crystalline harmonic bell chime on Turn 1 (Aligned Convergence)
-        triggerConvergenceChime(time) {
-          if (!state.synthEnabled || !state.chimeEnabled) return;
+        /**
+         * Crisp metallic "Ka!" (カッ) cycle boundary sound (inharmonic rim/metal click).
+         */
+        triggerMetallicKa(time) {
+          if (!state.synthEnabled || !state.cycleSoundEnabled) return;
           const ctx = this.ensure();
-          const partials = [
-            { freq: 523.25, gain: 0.16, dec: 0.72 }, // C5
-            { freq: 783.99, gain: 0.09, dec: 0.56 }, // G5
-            { freq: 1046.5, gain: 0.08, dec: 0.48 }, // C6
-            { freq: 1567.98, gain: 0.04, dec: 0.34 }, // G6
+
+          // 1. Sharp metallic attack noise burst ("カッ" edge)
+          const noise = ctx.createBufferSource();
+          noise.buffer = this.noiseBuf;
+          const bpNoise = ctx.createBiquadFilter();
+          bpNoise.type = 'bandpass';
+          bpNoise.frequency.setValueAtTime(3450, time);
+          bpNoise.Q.value = 3.2;
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.0001, time);
+          nGain.gain.linearRampToValueAtTime(0.55, time + 0.0012);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.024);
+          noise.connect(bpNoise);
+          bpNoise.connect(nGain);
+          nGain.connect(this.compressor);
+          noise.start(time);
+          noise.stop(time + 0.03);
+
+          // 2. Tight inharmonic metallic rim/plate resonance (1480 Hz + 2245 Hz + 3820 Hz)
+          const bpMetal = ctx.createBiquadFilter();
+          bpMetal.type = 'bandpass';
+          bpMetal.frequency.setValueAtTime(2180, time);
+          bpMetal.Q.value = 4.2;
+
+          const mGain = ctx.createGain();
+          mGain.gain.setValueAtTime(0.0001, time);
+          mGain.gain.linearRampToValueAtTime(0.42, time + 0.001);
+          mGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.058);
+
+          bpMetal.connect(mGain);
+          mGain.connect(this.compressor);
+
+          const metalPartials = [
+            { type: 'square', freq: 1480 },
+            { type: 'triangle', freq: 2245 },
+            { type: 'square', freq: 3820 },
           ];
-          for (const p of partials) {
+          for (const mp of metalPartials) {
             const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(p.freq, time);
-            g.gain.setValueAtTime(0.0001, time);
-            g.gain.linearRampToValueAtTime(p.gain, time + 0.004);
-            g.gain.exponentialRampToValueAtTime(0.0001, time + p.dec);
-            osc.connect(g);
-            g.connect(this.compressor);
+            osc.type = mp.type;
+            osc.frequency.setValueAtTime(mp.freq, time);
+            osc.frequency.exponentialRampToValueAtTime(mp.freq * 0.94, time + 0.045);
+            osc.connect(bpMetal);
             osc.start(time);
-            osc.stop(time + p.dec + 0.03);
+            osc.stop(time + 0.065);
           }
         }
       }
@@ -1444,7 +1892,7 @@
       const audio = new StereoPercussionEngine();
 
       /* =========================================================
-       * 4. WEB MIDI REAL-TIME + STEREO .MID EXPORTER (Reused from Mono)
+       * 6. WEB MIDI REAL-TIME (INDEPENDENT L/R P-6 ADDRESSES) & .MID
        * ========================================================= */
       function getMidiOutput() {
         if (!state.midi.access || !state.midi.outputId) return null;
@@ -1459,12 +1907,12 @@
         midiLedTimer = setTimeout(() => led.classList.remove('lit'), 80);
       }
 
-      function sendMidiNote(channel, note, velNorm, delayMs) {
+      function sendMidiNote(channel, note, velNorm, delayMs = 0) {
         const out = getMidiOutput();
         if (!out || velNorm <= 0.001) return;
         const ch = Math.max(0, Math.min(15, channel - 1));
         const n = Math.max(0, Math.min(127, Math.round(note)));
-        const vel = Math.max(1, Math.min(127, Math.round(112 * velNorm)));
+        const vel = Math.max(1, Math.min(127, Math.round(110 * velNorm)));
         const tOn = performance.now() + Math.max(0, delayMs);
         try {
           out.send([0x90 | ch, n, vel], tOn);
@@ -1503,7 +1951,7 @@
         };
         const ascii = (s) => Array.from(s, (c) => c.charCodeAt(0) & 0x7f);
 
-        const encodeTrack = (trackName, side, channel, includeTempo) => {
+        const encodeTrack = (trackName, side, channel, notesMap, includeTempo) => {
           const evs = [];
           const nameB = ascii(trackName);
           evs.push({ tick: 0, ord: 0, bytes: [0xff, 0x03, ...vlq(nameB.length), ...nameB] });
@@ -1511,7 +1959,6 @@
             const us = Math.round(60000000 / state.bpm);
             evs.push({ tick: 0, ord: 1, bytes: [0xff, 0x51, 0x03, (us >>> 16) & 255, (us >>> 8) & 255, us & 255] });
           }
-          // Pan CC 10
           const ch = Math.max(0, Math.min(15, channel - 1));
           const panVal = side === 'L'
             ? Math.round(64 - 63 * (state.stereoWidth / 100))
@@ -1527,8 +1974,8 @@
             const tOff = tOn + gateTicks;
             for (const tk of ['kick', 'snare', 'hat']) {
               if (res[tk].fire) {
-                const note = state.midi.notes[tk];
-                const vel = Math.max(1, Math.min(127, Math.round(112 * res[tk].vel)));
+                const note = notesMap[tk];
+                const vel = Math.max(1, Math.min(127, Math.round(110 * res[tk].vel)));
                 evs.push({ tick: tOn, ord: 3, bytes: [0x90 | ch, note, vel] });
                 evs.push({ tick: tOff, ord: 1, bytes: [0x80 | ch, note, 0] });
               }
@@ -1545,32 +1992,76 @@
           return [...ascii('MTrk'), ...u32(data.length), ...data];
         };
 
-        // SMF Type 1 with 2 tracks (Left + Right)
         const header = [...ascii('MThd'), ...u32(6), ...u16(1), ...u16(2), ...u16(TPQN)];
-        const trkL = encodeTrack(`InhibitStereo_L${state.L}`, 'L', state.midi.chL, true);
-        const trkR = encodeTrack(`InhibitStereo_R${state.R}`, 'R', state.midi.chR, false);
+        const trkL = encodeTrack(`P6_Left_L${state.L}`, 'L', state.midi.chL, state.midi.notesL, true);
+        const trkR = encodeTrack(`P6_Right_R${state.R}`, 'R', state.midi.chR, state.midi.notesR, false);
         return new Uint8Array([...header, ...trkL, ...trkR]);
       }
 
       /* =========================================================
-       * 5. PRECISION LOOKAHEAD SCHEDULER (AudioContext.currentTime)
+       * 7. LOOKAHEAD SCHEDULER WITH END-OF-CYCLE TRANSITION
        * ========================================================= */
       let schedTimer = null;
       let nextNoteTime = 0;
       let schedTurnCursor = 0;
       const visualTimers = [];
 
+      /**
+       * Commit a queued/diagonal/King-walk transition cleanly at the end of a cycle!
+       */
+      function commitEndOfCycleTransition() {
+        const next = state.pendingPair
+          ? { ...state.pendingPair, reason: 'manual' }
+          : state.plannedNext || computeNextAutoTarget();
+
+        if (!next) return false;
+
+        const prevL = state.L;
+        const prevR = state.R;
+        state.pendingPair = null;
+
+        if (next.reason === 'manual') {
+          state.awaitingDiagonal = true;
+          state.recentHistory.push(`${Math.min(next.L, next.R)}-${Math.max(next.L, next.R)}`);
+        } else if (next.reason === 'diagonal') {
+          state.awaitingDiagonal = state.autoPlay ? false : true;
+        } else if (next.reason === 'king') {
+          state.awaitingDiagonal = true;
+          state.recentHistory.push(`${Math.min(next.L, next.R)}-${Math.max(next.L, next.R)}`);
+        }
+        if (state.recentHistory.length > 14) state.recentHistory.shift();
+
+        if (next.L !== prevL || next.R !== prevR) {
+          state.L = next.L;
+          state.R = next.R;
+          state.plannedNext = computeNextAutoTarget();
+          return true;
+        }
+        return false;
+      }
+
       function scheduleTurn(audioTime, audioNow) {
-        const totalLcm = lcm(state.L, state.R);
-        const turnIdx = ((schedTurnCursor % totalLcm) + totalLcm) % totalLcm;
+        let totalLcm = lcm(state.L, state.R);
+        let didSwitchPair = false;
+
+        if (schedTurnCursor >= totalLcm) {
+          schedTurnCursor = 0;
+          didSwitchPair = commitEndOfCycleTransition();
+          totalLcm = lcm(state.L, state.R);
+        }
+
+        const turnIdx = schedTurnCursor;
+        const snapL = state.L;
+        const snapR = state.R;
+        const snapLcm = totalLcm;
         const stepDur = getStepDurationSec();
         const delayMs = Math.max(0, (audioTime - audioNow) * 1000);
 
-        const resL = evaluateChannelTurn(turnIdx, state.L, state.left);
-        const resR = evaluateChannelTurn(turnIdx, state.R, state.right);
+        const resL = evaluateChannelTurn(turnIdx, snapL, state.left);
+        const resR = evaluateChannelTurn(turnIdx, snapR, state.right);
         const isAligned = turnIdx === 0;
 
-        // Cross-Inhibit Ducking (when one side fires and the other doesn't, carve space!)
+        // Cross-Inhibit Ducking
         let duckL = 0;
         let duckR = 0;
         if (state.crossInhibit > 0) {
@@ -1581,7 +2072,6 @@
             audio.applyCrossDuck('L', audioTime, state.crossInhibit);
             duckL = state.crossInhibit;
           } else if (resL.anyFired && resR.anyFired && !isAligned) {
-            // Subtle symmetric breathing on non-aligned overlaps
             audio.applyCrossDuck('L', audioTime, state.crossInhibit * 0.3);
             audio.applyCrossDuck('R', audioTime, state.crossInhibit * 0.3);
             duckL = state.crossInhibit * 0.3;
@@ -1589,38 +2079,41 @@
           }
         }
 
-        // Fire Left & Right synths + MIDI
+        // Fire Left & Right synths + independent P-6 MIDI addresses
         for (const tk of ['kick', 'snare', 'hat']) {
           if (resL[tk].fire) {
             audio.trigger('L', tk, audioTime, resL[tk].vel);
-            sendMidiNote(state.midi.chL, state.midi.notes[tk], resL[tk].vel, delayMs);
+            sendMidiNote(state.midi.chL, state.midi.notesL[tk], resL[tk].vel, delayMs);
           }
           if (resR[tk].fire) {
             audio.trigger('R', tk, audioTime, resR[tk].vel);
-            sendMidiNote(state.midi.chR, state.midi.notes[tk], resR[tk].vel, delayMs);
+            sendMidiNote(state.midi.chR, state.midi.notesR[tk], resR[tk].vel, delayMs);
           }
         }
 
-        // Aligned Convergence Bell Chime on Turn 1!
+        // Metallic "Ka!" (カッ) cycle boundary sound on Turn 1
         if (isAligned) {
-          audio.triggerConvergenceChime(audioTime);
+          audio.triggerMetallicKa(audioTime);
         }
 
         sendMidiClockStep(stepDur * 1000, delayMs);
 
-        // Sync visual feedback exactly to audio time
+        // Schedule UI sync at exact audio time
         const tid = setTimeout(() => {
           const i = visualTimers.indexOf(tid);
           if (i >= 0) visualTimers.splice(i, 1);
           if (!state.isPlaying) return;
+          if (didSwitchPair) {
+            syncPairDom(snapL, snapR);
+          }
           state.turnIndex = turnIdx;
           state.lastTurnTime = audioTime;
-          onVisualTurn(turnIdx, totalLcm, resL, resR, isAligned, duckL, duckR);
+          onVisualTurn(turnIdx, snapLcm, resL, resR, isAligned, duckL, duckR);
         }, delayMs);
         visualTimers.push(tid);
 
         nextNoteTime += stepDur;
-        schedTurnCursor = (turnIdx + 1) % totalLcm;
+        schedTurnCursor = turnIdx + 1;
       }
 
       function schedulerTick() {
@@ -1635,9 +2128,10 @@
         if (state.isPlaying) return;
         const ctx = audio.ensure();
         state.isPlaying = true;
-        schedTurnCursor = fromTurn;
+        schedTurnCursor = fromTurn % lcm(state.L, state.R);
         nextNoteTime = ctx.currentTime + 0.04;
         state.lastTurnTime = nextNoteTime;
+        refreshPlannedNext();
 
         if (state.midi.clock) {
           const out = getMidiOutput();
@@ -1673,7 +2167,7 @@
       }
 
       /* =========================================================
-       * 6. UI RENDERING: 12x12 MATRIX, SVG PHASE DISKS, STRIP
+       * 8. UI RENDERING: MATRIX, SVG PHASE DISKS, STRIP, P-6 MIDI
        * ========================================================= */
       const elMatrix = document.getElementById('matrixGrid');
       const cellNodes = new Map();
@@ -1681,13 +2175,11 @@
       function buildMatrixUI() {
         elMatrix.innerHTML = '';
 
-        // Top-left corner
         const corner = document.createElement('div');
         corner.className = 'm-hdr corner mono';
         corner.textContent = 'R\\L';
         elMatrix.appendChild(corner);
 
-        // Column headers (L = 2..13)
         for (const L of PERIODS) {
           const h = document.createElement('div');
           h.className = 'm-hdr col';
@@ -1695,7 +2187,6 @@
           elMatrix.appendChild(h);
         }
 
-        // Rows (R = 2..13)
         for (const R of PERIODS) {
           const rh = document.createElement('div');
           rh.className = 'm-hdr row';
@@ -1710,11 +2201,11 @@
             btn.dataset.r = R;
             btn.innerHTML = `<span>${d.lcm}</span>${d.coprime ? '<span class="gcd-dot"></span>' : ''}`;
             btn.title = d.coprime
-              ? `L=${L} × R=${R} → LCM=${d.lcm}ターン | GCD=1（互いに素：最後まで途中で揃わず固有のズレ方を貫く組み合わせ）`
-              : `L=${L} × R=${R} → LCM=${d.lcm}ターン | GCD=${d.gcd}（共通約数 ${d.gcd} で割り切れる相似パターン：${L / d.gcd}×${R / d.gcd} の倍周期）`;
+              ? `L=${L} × R=${R} → LCM=${d.lcm}T | GCD=1（互いに素）| クリックで予約（現在サイクル終了後に切替）`
+              : `L=${L} × R=${R} → LCM=${d.lcm}T | GCD=${d.gcd}（相似倍周期 ${L / d.gcd}×${R / d.gcd}）`;
 
             btn.addEventListener('mouseenter', () => updateInspector(d));
-            btn.addEventListener('click', () => selectPair(L, R, true));
+            btn.addEventListener('click', () => requestSelectPair(L, R, true));
             elMatrix.appendChild(btn);
             cellNodes.set(`${L}-${R}`, { btn, data: d });
           }
@@ -1727,8 +2218,15 @@
 
       function refreshMatrixClasses(highlightZone = null) {
         for (const { btn, data } of cellNodes.values()) {
+          const isCur = data.L === state.L && data.R === state.R;
+          const isDiag = state.L !== state.R && data.L === state.R && data.R === state.L;
+          const isQueued = Boolean(state.plannedNext && data.L === state.plannedNext.L && data.R === state.plannedNext.R && !isCur);
+
           btn.classList.toggle('filtered', state.gcdOnly && !data.coprime);
-          btn.classList.toggle('is-selected', data.L === state.L && data.R === state.R);
+          btn.classList.toggle('is-selected', isCur);
+          btn.classList.toggle('is-diagonal', isDiag && !isQueued);
+          btn.classList.toggle('is-queued', isQueued);
+
           let zoneHi = false;
           if (highlightZone === 'short' && data.coprime && data.lcm <= 15) zoneHi = true;
           if (highlightZone === 'sweet' && data.coprime && data.lcm >= 20 && data.lcm <= 45) zoneHi = true;
@@ -1742,25 +2240,47 @@
         document.getElementById('inspLcm').textContent = d.lcm;
         document.getElementById('inspRevL').textContent = d.lcm / d.L;
         document.getElementById('inspRevR').textContent = d.lcm / d.R;
+        document.getElementById('inspDiag').textContent = `${d.R}×${d.L}`;
         const badge = document.getElementById('inspGcdBadge');
         if (d.coprime) {
           badge.className = 'gcd-badge coprime mono';
-          badge.textContent = 'GCD = 1（互いに素・固有軌道）';
+          badge.textContent = 'GCD = 1（互いに素）';
         } else {
           badge.className = 'gcd-badge reducible mono';
-          badge.textContent = `GCD = ${d.gcd}（${d.L / d.gcd}×${d.R / d.gcd} の相似倍周期）`;
+          badge.textContent = `GCD = ${d.gcd}（相似倍周期）`;
         }
       }
 
-      function selectPair(L, R, clearPresetHighlight = false) {
-        state.L = L;
-        state.R = R;
-        const newLcm = lcm(L, R);
-        state.turnIndex = state.turnIndex % newLcm;
-        schedTurnCursor = schedTurnCursor % newLcm;
+      /**
+       * Non-interrupting selection:
+       * - While playing: queues for end-of-cycle transition!
+       * - While stopped: switches immediately.
+       */
+      function requestSelectPair(L, R, clearPresetHighlight = false) {
+        if (clearPresetHighlight) {
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        }
+        if (state.isPlaying) {
+          if (L === state.L && R === state.R) {
+            state.pendingPair = null;
+          } else {
+            state.pendingPair = { L, R };
+          }
+          refreshPlannedNext();
+        } else {
+          state.pendingPair = null;
+          state.awaitingDiagonal = true;
+          state.recentHistory = [`${Math.min(L, R)}-${Math.max(L, R)}`];
+          applyPairImmediate(L, R, clearPresetHighlight);
+        }
+      }
 
+      function syncPairDom(L, R) {
         document.getElementById('badgePeriodL').textContent = `p = ${L}`;
         document.getElementById('badgePeriodR').textContent = `p = ${R}`;
+        document.getElementById('curPairL').textContent = L;
+        document.getElementById('curPairR').textContent = R;
+
         document.getElementById('phaseL').max = Math.max(0, L - 1);
         document.getElementById('phaseR').max = Math.max(0, R - 1);
         if (state.left.phaseOffset >= L) {
@@ -1774,16 +2294,24 @@
           document.getElementById('phaseRVal').textContent = '0';
         }
 
-        if (clearPresetHighlight) {
-          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
-        }
-
         const cell = cellNodes.get(`${L}-${R}`);
         if (cell) updateInspector(cell.data);
+        updateRoutePreviewUI();
         refreshMatrixClasses();
         updateConvergenceDisplay();
         renderConvergenceStrip();
         drawPhaseDisks(0);
+      }
+
+      function applyPairImmediate(L, R, clearPresetHighlight = false) {
+        state.L = L;
+        state.R = R;
+        state.turnIndex = 0;
+        if (clearPresetHighlight) {
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        }
+        state.plannedNext = computeNextAutoTarget();
+        syncPairDom(L, R);
       }
 
       function updateConvergenceDisplay() {
@@ -1791,6 +2319,8 @@
         const turn1Based = (state.turnIndex % totalLcm) + 1;
         document.getElementById('turnCur').textContent = turn1Based;
         document.getElementById('turnMax').textContent = totalLcm;
+        document.getElementById('curPairL').textContent = state.L;
+        document.getElementById('curPairR').textContent = state.R;
         document.getElementById('convProgress').style.width = `${(turn1Based / totalLcm) * 100}%`;
         document.getElementById('metaL').textContent = `${(state.turnIndex % state.L) + 1}/${state.L}`;
         document.getElementById('metaR').textContent = `${(state.turnIndex % state.R) + 1}/${state.R}`;
@@ -1805,7 +2335,6 @@
       function onVisualTurn(turnIdx, totalLcm, resL, resR, isAligned, duckL, duckR) {
         updateConvergenceDisplay();
 
-        // Gold flash on Turn 1 (Aligned Convergence)
         const card = document.getElementById('convCard');
         const pill = document.getElementById('alignedPill');
         if (isAligned) {
@@ -1815,40 +2344,37 @@
           alignedFlashTimer = setTimeout(() => {
             card.classList.remove('aligned-flash');
             pill.textContent = 'DRIFTING · 干渉中';
-          }, Math.min(520, Math.max(180, getStepDurationSec() * 1100)));
+          }, Math.min(500, Math.max(160, getStepDurationSec() * 1000)));
         } else {
-          pill.textContent = `DRIFTING · あと ${totalLcm - turnIdx}T`;
+          pill.textContent = `あと ${totalLcm - turnIdx}T`;
         }
 
-        // L/R card trigger flashes
         const cardL = document.getElementById('cardLeft');
         const cardR = document.getElementById('cardRight');
         if (resL.anyFired) {
           cardL.classList.add('hit-flash-l');
           clearTimeout(flashTimerL);
-          flashTimerL = setTimeout(() => cardL.classList.remove('hit-flash-l'), 110);
+          flashTimerL = setTimeout(() => cardL.classList.remove('hit-flash-l'), 100);
         }
         if (resR.anyFired) {
           cardR.classList.add('hit-flash-r');
           clearTimeout(flashTimerR);
-          flashTimerR = setTimeout(() => cardR.classList.remove('hit-flash-r'), 110);
+          flashTimerR = setTimeout(() => cardR.classList.remove('hit-flash-r'), 100);
         }
 
-        // Cross-Inhibit ducking visual meters
         document.getElementById('duckBarL').style.width = `${duckL}%`;
         document.getElementById('duckBarR').style.width = `${duckR}%`;
         setTimeout(() => {
           document.getElementById('duckBarL').style.width = '0%';
           document.getElementById('duckBarR').style.width = '0%';
-        }, 120);
+        }, 115);
 
-        // Highlight active turn on Convergence Strip
         const cols = document.querySelectorAll('#stripGrid .st-col');
         cols.forEach((el, idx) => el.classList.toggle('now', idx === turnIdx));
       }
 
       /* =========================================================
-       * 7. DUAL CIRCULAR SVG PHASE DISKS (Smooth 60fps Rotation)
+       * 9. DUAL CIRCULAR SVG PHASE DISKS (Smooth 60fps)
        * ========================================================= */
       function renderOneDisk(svgEl, side, P, chCfg, smoothFrac, curTurn) {
         const cx = 90, cy = 90, rOuter = 70, rInner = 43;
@@ -1860,14 +2386,10 @@
         const ny = cy + Math.sin(rad) * (rOuter - 4);
 
         let html = '';
-        // Platter backdrop
         html += `<circle cx="${cx}" cy="${cy}" r="${rOuter + 8}" fill="#080c14" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>`;
         html += `<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="${res.anyFired && state.isPlaying ? color : 'rgba(148,163,184,0.28)'}" stroke-width="${res.anyFired && state.isPlaying ? 2.4 : 1.4}"/>`;
-
-        // 12 o'clock Alignment Anchor Marker (Gold notch)
         html += `<line x1="${cx}" y1="${cy - rOuter - 7}" x2="${cx}" y2="${cy - rOuter + 2}" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>`;
 
-        // Period P division ticks
         for (let i = 0; i < P; i++) {
           const a = (i / P) * Math.PI * 2 - Math.PI / 2;
           const x1 = cx + Math.cos(a) * (rOuter - 6);
@@ -1877,11 +2399,10 @@
           html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(148,163,184,0.45)" stroke-width="1.2"/>`;
         }
 
-        // Trigger pegs (Kick=large, Snare=amber, Hat=violet)
         const pegs = [
-          { idx: res.offs.kick, c: color, r: 5.2, lbl: 'K' },
-          { idx: res.offs.snare, c: '#fbbf24', r: 4.5, lbl: 'S' },
-          { idx: res.offs.hat, c: '#a78bfa', r: 3.8, lbl: 'H' },
+          { idx: res.offs.kick, c: color, r: 5.2 },
+          { idx: res.offs.snare, c: '#fbbf24', r: 4.5 },
+          { idx: res.offs.hat, c: '#a78bfa', r: 3.8 },
         ];
         for (const pg of pegs) {
           const a = (pg.idx / P) * Math.PI * 2 - Math.PI / 2;
@@ -1890,7 +2411,6 @@
           html += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${pg.r}" fill="${pg.c}" stroke="#06080d" stroke-width="1.5"/>`;
         }
 
-        // Inner Inhibit ring & rotating inhibit peg
         if (chCfg.inhPeriod >= 2) {
           const inhP = chCfg.inhPeriod;
           const inhPos = ((curTurn - chCfg.inhPhase) % inhP + inhP) % inhP;
@@ -1900,19 +2420,15 @@
           const iy = cy + Math.sin(irad) * rInner;
 
           html += `<circle cx="${cx}" cy="${cy}" r="${rInner}" fill="none" stroke="rgba(244,63,94,0.38)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
-          // Inhibit trigger marker at 12 o'clock of inner ring
           html += `<circle cx="${cx}" cy="${cy - rInner}" r="4" fill="#f43f5e" stroke="#06080d" stroke-width="1.2"/>`;
-          // Inner inhibit needle
           html += `<line x1="${cx}" y1="${cy}" x2="${ix.toFixed(1)}" y2="${iy.toFixed(1)}" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="2 2"/>`;
           html += `<circle cx="${ix.toFixed(1)}" cy="${iy.toFixed(1)}" r="3.4" fill="${res.inhibited ? '#ffffff' : '#f43f5e'}"/>`;
         }
 
-        // Main sweep needle
         html += `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>`;
         html += `<circle cx="${cx}" cy="${cy}" r="14" fill="#0d121c" stroke="${color}" stroke-width="1.5"/>`;
         html += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${color}" font-family="monospace" font-size="11" font-weight="700">${res.pos + 1}/${P}</text>`;
 
-        // Crimson X flash when Inhibit suppresses a raw trigger
         if (state.isPlaying && res.inhibited && res.anyRaw) {
           html += `<g stroke="#f43f5e" stroke-width="2.6" opacity="0.9">
             <line x1="${cx - 10}" y1="${cy - 10}" x2="${cx + 10}" y2="${cy + 10}"/>
@@ -1941,7 +2457,7 @@
       }
 
       /* =========================================================
-       * 8. DUAL-LANE STEREO CONVERGENCE STRIP
+       * 10. DUAL-LANE CONVERGENCE STRIP
        * ========================================================= */
       function renderConvergenceStrip() {
         const totalLcm = lcm(state.L, state.R);
@@ -1952,16 +2468,8 @@
         for (let t = 0; t < cap; t++) {
           const rL = evaluateChannelTurn(t, state.L, state.left);
           const rR = evaluateChannelTurn(t, state.R, state.right);
-          const symL = rL.anyFired
-            ? `<span class="st-dot-l">●</span>`
-            : rL.anyRaw && rL.inhibited
-              ? `<span class="st-mute">×</span>`
-              : `<span class="st-rest">·</span>`;
-          const symR = rR.anyFired
-            ? `<span class="st-dot-r">●</span>`
-            : rR.anyRaw && rR.inhibited
-              ? `<span class="st-mute">×</span>`
-              : `<span class="st-rest">·</span>`;
+          const symL = rL.anyFired ? `<span class="st-dot-l">●</span>` : rL.anyRaw && rL.inhibited ? `<span class="st-mute">×</span>` : `<span class="st-rest">·</span>`;
+          const symR = rR.anyFired ? `<span class="st-dot-r">●</span>` : rR.anyRaw && rR.inhibited ? `<span class="st-mute">×</span>` : `<span class="st-rest">·</span>`;
           html += `<div class="st-col ${t === 0 ? 'aligned' : ''} ${t === state.turnIndex ? 'now' : ''}" data-turn="${t}" title="Turn ${t + 1} / ${totalLcm}">
             <span class="muted" style="font-size:8.5px;">${t + 1}</span>
             ${symL}
@@ -1982,7 +2490,88 @@
       }
 
       /* =========================================================
-       * 9. CONTROLS & EVENT BINDINGS
+       * 11. ROLAND P-6 MIDI ADDRESS UI & 1-PUSH MEMORY BANK
+       * ========================================================= */
+      function populateMidiSelectors() {
+        const chHtml = Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+        document.getElementById('midiChL').innerHTML = chHtml;
+        document.getElementById('midiChR').innerHTML = chHtml;
+
+        const padHtml = MIDI_NOTE_OPTIONS.map((o) => `<option value="${o.value}">${o.label}</option>`).join('');
+        ['midiNoteLK', 'midiNoteLS', 'midiNoteLH', 'midiNoteRK', 'midiNoteRS', 'midiNoteRH'].forEach((id) => {
+          document.getElementById(id).innerHTML = padHtml;
+        });
+
+        syncMidiControlsFromState();
+      }
+
+      function syncMidiControlsFromState() {
+        document.getElementById('midiChL').value = state.midi.chL;
+        document.getElementById('midiChR').value = state.midi.chR;
+        document.getElementById('midiNoteLK').value = state.midi.notesL.kick;
+        document.getElementById('midiNoteLS').value = state.midi.notesL.snare;
+        document.getElementById('midiNoteLH').value = state.midi.notesL.hat;
+        document.getElementById('midiNoteRK').value = state.midi.notesR.kick;
+        document.getElementById('midiNoteRS').value = state.midi.notesR.snare;
+        document.getElementById('midiNoteRH').value = state.midi.notesR.hat;
+      }
+
+      function describeMemoryShort(mem) {
+        const lTag = `${noteToP6Tag(mem.notesL.kick)}-${noteToP6Tag(mem.notesL.hat)}`;
+        const rTag = `${noteToP6Tag(mem.notesR.kick)}-${noteToP6Tag(mem.notesR.hat)}`;
+        return `L:${lTag} R:${rTag}`;
+      }
+
+      function renderMemoryGrid() {
+        const grid = document.getElementById('memGrid');
+        grid.innerHTML = '';
+        state.midi.memories.forEach((mem, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `mem-btn ${state.midi.activeMemoryIdx === idx ? 'active' : ''} ${state.midi.saveModeArmed ? 'save-armed' : ''}`;
+          btn.innerHTML = `
+            <span class="mem-slot-id">M${idx + 1} <span class="muted" style="font-weight:500;">Ch${mem.chL}/${mem.chR}</span></span>
+            <span class="mem-slot-desc">${describeMemoryShort(mem)}</span>
+          `;
+          btn.title = state.midi.saveModeArmed
+            ? `クリックして現在の L/R MIDIアドレスを M${idx + 1} に上書き保存`
+            : `M${idx + 1} をワンプッシュ読込 (L: Ch${mem.chL} ${noteToP6Tag(mem.notesL.kick)},${noteToP6Tag(mem.notesL.snare)},${noteToP6Tag(mem.notesL.hat)} / R: Ch${mem.chR} ${noteToP6Tag(mem.notesR.kick)},${noteToP6Tag(mem.notesR.snare)},${noteToP6Tag(mem.notesR.hat)})`;
+
+          btn.addEventListener('click', () => {
+            if (state.midi.saveModeArmed) {
+              // Save current L & R MIDI addresses to this memory slot!
+              state.midi.memories[idx] = {
+                id: idx,
+                name: `M${idx + 1}`,
+                chL: state.midi.chL,
+                chR: state.midi.chR,
+                notesL: { ...state.midi.notesL },
+                notesR: { ...state.midi.notesR },
+              };
+              saveMemoriesToStorage(state.midi.memories);
+              state.midi.activeMemoryIdx = idx;
+              state.midi.saveModeArmed = false;
+              document.getElementById('btnSaveMode').classList.remove('armed');
+              document.getElementById('btnSaveMode').textContent = '💾 メモリ保存';
+              document.getElementById('memStatusMsg').textContent = `M${idx + 1} に保存しました!`;
+              renderMemoryGrid();
+            } else {
+              // 1-Push Recall!
+              state.midi.chL = mem.chL;
+              state.midi.chR = mem.chR;
+              state.midi.notesL = { ...mem.notesL };
+              state.midi.notesR = { ...mem.notesR };
+              state.midi.activeMemoryIdx = idx;
+              syncMidiControlsFromState();
+              document.getElementById('memStatusMsg').textContent = `M${idx + 1} 適用中`;
+              renderMemoryGrid();
+            }
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      /* =========================================================
+       * 12. CONTROLS & EVENT BINDINGS
        * ========================================================= */
       function updatePlayButton() {
         const btn = document.getElementById('btnPlay');
@@ -2000,17 +2589,24 @@
         }
       });
 
+      // BPM Slider + Number + Preset Buttons (40, 60, 85, 120, 140, 160)
       const bpmSlider = document.getElementById('bpmSlider');
       const bpmNum = document.getElementById('bpmNum');
       const setBpm = (val) => {
-        const v = Math.max(25, Math.min(150, Math.round(Number(val) || 68)));
+        const v = Math.max(25, Math.min(180, Math.round(Number(val) || 68)));
         state.bpm = v;
         bpmSlider.value = v;
         bpmNum.value = v;
+        document.querySelectorAll('#bpmPresets .bpm-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.bpm) === v);
+        });
         updateConvergenceDisplay();
       };
       bpmSlider.addEventListener('input', (e) => setBpm(e.target.value));
       bpmNum.addEventListener('change', (e) => setBpm(e.target.value));
+      document.querySelectorAll('#bpmPresets .bpm-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setBpm(btn.dataset.bpm));
+      });
 
       document.querySelectorAll('#divSeg button').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2022,13 +2618,35 @@
 
       document.getElementById('chkGcdOnly').addEventListener('change', (e) => {
         state.gcdOnly = e.target.checked;
-        refreshMatrixClasses();
+        refreshPlannedNext();
       });
 
-      document.getElementById('btnChime').addEventListener('click', (e) => {
-        state.chimeEnabled = !state.chimeEnabled;
-        e.currentTarget.classList.toggle('gold-on', state.chimeEnabled);
-        e.currentTarget.textContent = `🔔 合流チャイム: ${state.chimeEnabled ? 'ON' : 'OFF'}`;
+      // Diagonal Loop Button
+      document.getElementById('btnDiagLoop').addEventListener('click', (e) => {
+        state.diagonalLoop = !state.diagonalLoop;
+        state.awaitingDiagonal = true;
+        e.currentTarget.classList.toggle('violet-on', state.diagonalLoop);
+        e.currentTarget.textContent = `⇄ 対角ループ: ${state.diagonalLoop ? 'ON' : 'OFF'}`;
+        refreshPlannedNext();
+      });
+
+      // Shogi King Auto-Play Button
+      document.getElementById('btnAutoPlay').addEventListener('click', (e) => {
+        state.autoPlay = !state.autoPlay;
+        e.currentTarget.classList.toggle('cyan-on', state.autoPlay);
+        e.currentTarget.textContent = `👑 オートプレイ: ${state.autoPlay ? 'ON' : 'OFF'}`;
+        refreshPlannedNext();
+        if (state.autoPlay && !state.isPlaying) startPlayback(0);
+      });
+
+      // Cycle Metallic "Ka!" Sound ON/OFF
+      document.getElementById('btnCycleSound').addEventListener('click', (e) => {
+        state.cycleSoundEnabled = !state.cycleSoundEnabled;
+        e.currentTarget.classList.toggle('gold-on', state.cycleSoundEnabled);
+        e.currentTarget.textContent = `🥁 周期音(カッ): ${state.cycleSoundEnabled ? 'ON' : 'OFF'}`;
+        if (state.cycleSoundEnabled) {
+          audio.triggerMetallicKa(audio.ensure().currentTime + 0.01);
+        }
       });
 
       document.getElementById('btnSynth').addEventListener('click', (e) => {
@@ -2038,8 +2656,8 @@
         e.currentTarget.textContent = state.synthEnabled ? '🔊 SYNTH' : '🔇 SYNTH OFF';
       });
 
-      // Quick-Jump Presets
-      const SHORT_PAIRS = [[3, 4], [3, 5], [2, 5], [2, 7], [3, 2]];
+      // Quick-Jump Presets (also respect end-of-cycle queueing while playing!)
+      const SHORT_PAIRS = [[5, 2], [3, 4], [3, 5], [2, 7], [3, 2]];
       const SWEET_PAIRS = [[4, 7], [5, 6], [5, 8], [4, 9], [3, 11], [5, 9]];
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2047,18 +2665,18 @@
           const p = btn.dataset.preset;
           if (p === 'short') {
             const pair = SHORT_PAIRS[state.presetCursors.short++ % SHORT_PAIRS.length];
-            selectPair(pair[0], pair[1]);
+            requestSelectPair(pair[0], pair[1], false);
             refreshMatrixClasses('short');
           } else if (p === 'sweet') {
             const pair = SWEET_PAIRS[state.presetCursors.sweet++ % SWEET_PAIRS.length];
-            selectPair(pair[0], pair[1]);
+            requestSelectPair(pair[0], pair[1], false);
             refreshMatrixClasses('sweet');
           } else if (p === 'rite') {
-            selectPair(5, 7);
+            requestSelectPair(5, 7, false);
           } else if (p === 'fib') {
-            selectPair(8, 13);
+            requestSelectPair(8, 13, false);
           } else if (p === 'max') {
-            selectPair(12, 13);
+            requestSelectPair(12, 13, false);
           }
           if (!state.isPlaying) startPlayback(0);
         });
@@ -2094,7 +2712,7 @@
         audio.updateStereoWidth(state.stereoWidth);
       });
 
-      // MIDI Connection & Export
+      // MIDI Connection & Independent L/R Address Listeners
       document.getElementById('btnMidiConnect').addEventListener('click', async () => {
         const statusEl = document.getElementById('midiStatusText');
         const sel = document.getElementById('midiPortSelect');
@@ -2106,23 +2724,26 @@
           const access = await navigator.requestMIDIAccess({ sysex: false });
           state.midi.access = access;
           const refreshPorts = () => {
-            sel.innerHTML = '<option value="">— 出力ポートを選択 —</option>';
+            sel.innerHTML = '<option value="">— MIDI出力ポートを選択 —</option>';
             let count = 0;
+            let p6PortId = '';
             access.outputs.forEach((out) => {
               const opt = document.createElement('option');
               opt.value = out.id;
               opt.textContent = out.name || 'MIDI Output';
               sel.appendChild(opt);
               count++;
+              if (/p-?6/i.test(out.name || '')) p6PortId = out.id;
               if (!state.midi.outputId) state.midi.outputId = out.id;
             });
+            if (p6PortId) state.midi.outputId = p6PortId;
             sel.value = state.midi.outputId;
             statusEl.textContent = `READY (${count} ports)`;
             statusEl.style.color = '#6ee7b7';
           };
           access.onstatechange = refreshPorts;
           refreshPorts();
-        } catch (err) {
+        } catch (_) {
           statusEl.textContent = '接続拒否';
         }
       });
@@ -2133,20 +2754,43 @@
       document.getElementById('chkMidiClock').addEventListener('change', (e) => {
         state.midi.clock = e.target.checked;
       });
-      document.getElementById('midiChL').addEventListener('change', (e) => {
-        state.midi.chL = Math.max(1, Math.min(16, Number(e.target.value) || 10));
+
+      const bindMidiSelect = (id, setter) => {
+        document.getElementById(id).addEventListener('change', (e) => {
+          setter(Number(e.target.value));
+          state.midi.activeMemoryIdx = -1;
+          renderMemoryGrid();
+        });
+      };
+      bindMidiSelect('midiChL', (v) => { state.midi.chL = v; });
+      bindMidiSelect('midiChR', (v) => { state.midi.chR = v; });
+      bindMidiSelect('midiNoteLK', (v) => { state.midi.notesL.kick = v; });
+      bindMidiSelect('midiNoteLS', (v) => { state.midi.notesL.snare = v; });
+      bindMidiSelect('midiNoteLH', (v) => { state.midi.notesL.hat = v; });
+      bindMidiSelect('midiNoteRK', (v) => { state.midi.notesR.kick = v; });
+      bindMidiSelect('midiNoteRS', (v) => { state.midi.notesR.snare = v; });
+      bindMidiSelect('midiNoteRH', (v) => { state.midi.notesR.hat = v; });
+
+      // Test-trigger individual P-6 pads
+      document.querySelectorAll('.btn-test-pad').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [side, tk] = btn.dataset.test.split('-');
+          const ch = side === 'L' ? state.midi.chL : state.midi.chR;
+          const note = side === 'L' ? state.midi.notesL[tk] : state.midi.notesR[tk];
+          sendMidiNote(ch, note, 1.0, 0);
+          audio.trigger(side, tk, audio.ensure().currentTime + 0.01, 0.9);
+        });
       });
-      document.getElementById('midiChR').addEventListener('change', (e) => {
-        state.midi.chR = Math.max(1, Math.min(16, Number(e.target.value) || 11));
-      });
-      document.getElementById('midiNoteK').addEventListener('change', (e) => {
-        state.midi.notes.kick = Math.max(0, Math.min(127, Number(e.target.value) || 36));
-      });
-      document.getElementById('midiNoteS').addEventListener('change', (e) => {
-        state.midi.notes.snare = Math.max(0, Math.min(127, Number(e.target.value) || 38));
-      });
-      document.getElementById('midiNoteH').addEventListener('change', (e) => {
-        state.midi.notes.hat = Math.max(0, Math.min(127, Number(e.target.value) || 42));
+
+      // Save Mode toggle for M1..M8
+      document.getElementById('btnSaveMode').addEventListener('click', (e) => {
+        state.midi.saveModeArmed = !state.midi.saveModeArmed;
+        e.currentTarget.classList.toggle('armed', state.midi.saveModeArmed);
+        e.currentTarget.textContent = state.midi.saveModeArmed ? '保存先 M1〜M8 を押す' : '💾 メモリ保存';
+        document.getElementById('memStatusMsg').textContent = state.midi.saveModeArmed
+          ? '保存先スロットをクリック!'
+          : '押すと即切替';
+        renderMemoryGrid();
       });
 
       document.getElementById('btnExportMid').addEventListener('click', () => {
@@ -2155,7 +2799,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `inhibit-stereo-L${state.L}xR${state.R}-LCM${lcm(state.L, state.R)}-${state.bpm}bpm.mid`;
+        a.download = `inhibit-stereo-P6-L${state.L}xR${state.R}-LCM${lcm(state.L, state.R)}-${state.bpm}bpm.mid`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2163,10 +2807,12 @@
       });
 
       /* =========================================================
-       * 10. INITIALIZE
+       * 13. INITIALIZE
        * ========================================================= */
+      populateMidiSelectors();
+      renderMemoryGrid();
       buildMatrixUI();
-      selectPair(5, 7, false); // Default: Rite of Spring (5×7 = 35T)
+      applyPairImmediate(5, 7, false);
       requestAnimationFrame(animationLoop);
     })();
   </script>
